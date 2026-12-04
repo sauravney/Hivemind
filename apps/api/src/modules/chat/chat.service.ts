@@ -24,7 +24,6 @@ import {
 } from "@hivemind/db";
 import type { Logger } from "@hivemind/logger";
 import { storageKeys, type ObjectStore } from "@hivemind/storage";
-import { modelTier, type UsageLimits } from "../billing/usage-limits";
 import { errors } from "../../lib/errors";
 import type { MemorySettingsValue, MemoryStore } from "@hivemind/memory";
 import { workspacesRepository } from "../workspaces/workspaces.repository";
@@ -83,17 +82,13 @@ export function createChatService({
   logger,
   objects,
   memory,
-  limits,
 }: {
   db: Database;
   ai: Ai;
   logger: Logger;
   objects: ObjectStore;
   memory: MemoryStore;
-  /** Plan limits; without them, only the daily spend caps apply. */
-  limits?: UsageLimits | undefined;
 }) {
-  const tierOf = (id: string | undefined) => modelTier(ai.registry, id);
   /** Deletes stored files once their rows are gone; a failure only leaves an unreachable file. */
   async function removeFiles(keys: string[]) {
     const results = await Promise.allSettled(keys.map((key) => objects.deletePrefix(key)));
@@ -317,12 +312,6 @@ export function createChatService({
         },
       );
 
-      if (limits) {
-        await limits.check(
-          { workspaceId: actor.workspaceId, userId: actor.userId, requestId: actor.requestId },
-          tierOf(request.model ?? existingThread?.modelId),
-        );
-      }
       const { model } = await ai.preflight(context, {
         model: request.model ?? existingThread?.modelId,
         text: request.content,
@@ -534,17 +523,6 @@ export function createChatService({
       threadId: string,
       callId: string,
     ): Promise<{ run: AgentRunRow; message: ChatMessage; thread: ThreadSummary }> {
-      // Resuming a run calls the model again, so the plan's limits apply here too.
-      if (limits) {
-        const thread = await withUserContext(db, actor.userId, (tx) =>
-          chatRepository.findThread(tx, { ...actor, threadId }),
-        );
-        if (!thread) throw errors.notFound("Chat not found");
-        await limits.check(
-          { workspaceId: actor.workspaceId, userId: actor.userId, requestId: actor.requestId },
-          tierOf(thread.modelId),
-        );
-      }
       return withUserContext(db, actor.userId, async (tx) => {
         const thread = await chatRepository.findThread(tx, { ...actor, threadId });
         if (!thread) throw errors.notFound("Chat not found");

@@ -3,18 +3,9 @@ import { nanoToUsd } from "@hivemind/ai";
 import type { CompletionRequest, CompletionResponse, ModelListResponse } from "@hivemind/contracts";
 import { withUserContext, type Database } from "@hivemind/db";
 import { errors } from "../../lib/errors";
-import { modelTier, type UsageLimits } from "../billing/usage-limits";
 import { workspacesRepository } from "../workspaces/workspaces.repository";
 
-export function createAiService({
-  db,
-  ai,
-  limits,
-}: {
-  db: Database;
-  ai: Ai;
-  limits?: UsageLimits | undefined;
-}) {
+export function createAiService({ db, ai }: { db: Database; ai: Ai }) {
   return {
     listModels(): ModelListResponse {
       return {
@@ -41,12 +32,6 @@ export function createAiService({
         workspacesRepository.findForUser(tx, workspaceId, userId),
       );
       if (!workspace) throw errors.notFound("Workspace not found");
-      if (limits) {
-        await limits.check(
-          { workspaceId, userId, requestId },
-          modelTier(ai.registry, request.model),
-        );
-      }
 
       const result = await ai.complete(
         { userId, workspaceId, feature: "completion", ...(requestId ? { requestId } : {}) },

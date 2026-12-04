@@ -6,13 +6,14 @@ This plan turns the existing codebase into that product in 8 phases. Each phase 
 
 ## Decisions (defaults, change any time)
 
-| Decision          | Default                                                                                                                                                                                              |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Default company   | General startup: CEO → CTO, CMO, CFO, COO → Engineer, Designer, Marketer, Analyst, Ops lead                                                                                                          |
-| Employee autonomy | Act freely on tickets, comments, and drafts. Ask before creating or publishing docs, deleting anything, or touching outside apps. Each workspace can change this per tool.                           |
-| Cost guardrails   | Daily spend cap per workspace (exists), plus caps on agent turns per request and replies per thread                                                                                                  |
-| Removed           | Voice, image and video, artifacts and app builder, knowledge graph, billing, admin app, MCP server for outside clients, personal access tokens, 2FA, phone and social login, the old marketing pages |
-| Kept for later    | MCP connectors (GitHub, Linear, Notion) so employees can work in real tools in Phase 7                                                                                                               |
+| Decision          | Default                                                                                                                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Default company   | General startup: CEO → CTO, CMO, CFO, COO → Engineer, Designer, Marketer, Analyst, Ops lead                                                                                                   |
+| Employee autonomy | Act freely on tickets, comments, and drafts. Ask before creating or publishing docs, deleting anything, or touching outside apps. Each workspace can change this per tool.                    |
+| Design            | Keep the current look (colours, fonts, themes, tile pattern, components). Remove a screen only when it has no use left.                                                                       |
+| Cost guardrails   | Daily spend cap per workspace (exists), plus caps on agent turns per request and replies per thread                                                                                           |
+| Removed           | Voice, image and video, artifacts and app builder, knowledge graph, billing, admin app, MCP server for outside clients, personal access tokens, 2FA, phone and social login, the pricing page |
+| Kept for later    | MCP connectors (GitHub, Linear, Notion) so employees can work in real tools in Phase 7                                                                                                        |
 
 ## Core concepts
 
@@ -27,18 +28,18 @@ This plan turns the existing codebase into that product in 8 phases. Each phase 
 
 ## What is reused
 
-| Need                         | Existing code                                                                 |
-| ---------------------------- | ----------------------------------------------------------------------------- |
-| Login, companies, humans     | `apps/api/src/modules/{auth,users,workspaces,members}`                        |
-| Messages and live replies    | `apps/api/src/modules/chat` (threads, messages, SSE streaming, agent runs)    |
-| Employees using tools        | `packages/ai/src/agent/react.ts`, tool registry, approvals that survive restarts |
-| Managers delegating          | `packages/ai/src/agent/orchestrator.ts` team mode                             |
-| Docs and search              | `apps/api/src/modules/documents`, `packages/storage`, `apps/worker` ingestion, Qdrant |
-| Role playbooks               | `apps/api/src/modules/skills`                                                 |
-| Employee memory              | `packages/memory`                                                             |
-| Background work              | `apps/worker`, `packages/queue` (BullMQ)                                      |
-| Cost control                 | Usage ledger and daily spend cap in `packages/ai`                             |
-| Tool approval settings       | `apps/api/src/modules/policies`                                               |
+| Need                      | Existing code                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| Login, companies, humans  | `apps/api/src/modules/{auth,users,workspaces,members}`                                |
+| Messages and live replies | `apps/api/src/modules/chat` (threads, messages, SSE streaming, agent runs)            |
+| Employees using tools     | `packages/ai/src/agent/react.ts`, tool registry, approvals that survive restarts      |
+| Managers delegating       | `packages/ai/src/agent/orchestrator.ts` team mode                                     |
+| Docs and search           | `apps/api/src/modules/documents`, `packages/storage`, `apps/worker` ingestion, Qdrant |
+| Role playbooks            | `apps/api/src/modules/skills`                                                         |
+| Employee memory           | `packages/memory`                                                                     |
+| Background work           | `apps/worker`, `packages/queue` (BullMQ)                                              |
+| Cost control              | Usage ledger and daily spend cap in `packages/ai`                                     |
+| Tool approval settings    | `apps/api/src/modules/policies`                                                       |
 
 ---
 
@@ -62,7 +63,7 @@ Remove everything outside the product, keep everything above.
 - **Chat:** remove media, voice, artifact, and graph tools and code paths from `chat.tools.ts`, `chat.stream.ts`, `chat.service.ts`. Let team-mode workers run without tools (today `orchestrator.ts` drops a worker that has none).
 - **Worker:** remove video and media jobs; keep document ingestion and memory jobs.
 - **Contracts and api-client:** remove schemas, endpoints, and hooks for the deleted modules.
-- **Web:** remove gallery, voice, artifacts, app runtime, billing and plan, access tokens, 2FA, phone and social sign-in, the marketing pages; `/` goes to login or the app.
+- **Web:** remove gallery, voice, artifacts, app runtime, billing and plan, access tokens, 2FA, phone and social sign-in, the pricing page. Keep the design, layout, and the other marketing pages (their wording is updated in Phase 8).
 - **Database:** remove the deleted tables from the Drizzle schema and generate one migration that drops them.
 - **Infra:** remove LiveKit, Neo4j, and the admin, voice, and MCP services from Docker Compose, Caddy, deploy and build scripts, CI smoke test, and env examples.
 - **Docs:** update README and ARCHITECTURE to the new scope.
@@ -138,14 +139,14 @@ Remove everything outside the product, keep everything above.
 
 ## Progress
 
-| Phase | Name                        | Status      |
-| ----- | --------------------------- | ----------- |
-| 0     | Baseline                    | Not started |
-| 1     | Strip down                  | Not started |
-| 2     | Org chart and employees     | Not started |
-| 3     | Slack-style conversations   | Not started |
-| 4     | Tickets and docs            | Not started |
-| 5     | Delegation and discussion   | Not started |
-| 6     | Background work             | Not started |
-| 7     | Real tools and quality      | Not started |
-| 8     | Release                     | Not started |
+| Phase | Name                      | Status      |
+| ----- | ------------------------- | ----------- |
+| 0     | Baseline                  | Not started |
+| 1     | Strip down                | Not started |
+| 2     | Org chart and employees   | Not started |
+| 3     | Slack-style conversations | Not started |
+| 4     | Tickets and docs          | Not started |
+| 5     | Delegation and discussion | Not started |
+| 6     | Background work           | Not started |
+| 7     | Real tools and quality    | Not started |
+| 8     | Release                   | Not started |

@@ -31,14 +31,11 @@ import { AppError } from "../../lib/errors";
 import type { Response } from "express";
 import { memoryTools, type MemorySettingsValue } from "@hivemind/memory";
 import type { ConnectorsService } from "../connectors/connectors.service";
-import type { GraphService } from "../graph/graph.service";
 import type { MemoryService } from "../memory/memory.service";
 import type { DocumentsService } from "../documents/documents.service";
 import type { SkillsService } from "../skills/skills.service";
 import type { Actor, ChatService, PreparedReply } from "./chat.service";
-import { designerWorker, teamWorkers, workspaceTools } from "./chat.tools";
-import type { MediaService } from "../media/media.service";
-import { imageTools } from "../media/media.tools";
+import { teamWorkers, workspaceTools } from "./chat.tools";
 import { applyToolPolicies, type PoliciesService } from "../policies/policies.service";
 
 const HEARTBEAT_MS = 15_000;
@@ -84,12 +81,10 @@ export interface ReplyDependencies {
   rag: RagPipeline;
   service: ChatService;
   documents: DocumentsService;
-  media: MediaService;
   policies: PoliciesService;
   skills: SkillsService;
   connectors: ConnectorsService;
   memory: MemoryService;
-  graph: GraphService;
   logger: Logger;
 }
 
@@ -205,9 +200,7 @@ async function drive(run: Drive): Promise<void> {
             ...(actor.requestId ? { requestId: actor.requestId } : {}),
             sources: run.sources,
             ...(run.documentIds ? { documentIds: run.documentIds } : {}),
-            ...(deps.graph.enabled ? { graph: deps.graph } : {}),
           })
-            .concat(imageTools({ media: deps.media, actor, threadId: run.threadId }))
             .concat(run.skills.length ? [loadSkillTool(run.skills)] : [])
             .concat(
               run.skills.some((skill) => skill.files?.length)
@@ -257,7 +250,6 @@ async function drive(run: Drive): Promise<void> {
     workers: connectors?.names.length
       ? [
           ...teamWorkers,
-          ...(deps.media.status().images || deps.media.status().videos ? [designerWorker] : []),
           {
             name: "integrations",
             title: "Integrations specialist",
@@ -266,10 +258,7 @@ async function drive(run: Drive): Promise<void> {
             tools: connectors.names,
           },
         ]
-      : [
-          ...teamWorkers,
-          ...(deps.media.status().images || deps.media.status().videos ? [designerWorker] : []),
-        ],
+      : teamWorkers,
     context,
     signal,
     logger: deps.logger,

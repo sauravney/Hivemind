@@ -31,10 +31,6 @@ export interface RateLimitConfig {
 export interface AppConfig {
   service: string;
   isProduction: boolean;
-  /** Admins must have two-step sign-in on to use the admin API. On in production. */
-  adminRequireTwoFactor: boolean;
-  /** Apply plan usage limits and model tiers to chat. Off only for load tests. */
-  enforcePlanLimits: boolean;
   corsOrigins: string[];
   trustProxy: number;
   auth: AuthConfig;
@@ -65,8 +61,6 @@ export function configFromEnv(env: Env): AppConfig {
   return {
     service: "api",
     isProduction,
-    adminRequireTwoFactor: env.ADMIN_REQUIRE_TWO_FACTOR ?? isProduction,
-    enforcePlanLimits: env.ENFORCE_PLAN_LIMITS,
     corsOrigins: env.WEB_ORIGIN,
     trustProxy: env.TRUST_PROXY,
     auth: {
