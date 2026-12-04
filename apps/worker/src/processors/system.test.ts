@@ -9,7 +9,11 @@ describe("processSystemJob", () => {
   it("processes a valid ping", async () => {
     await expect(
       processSystemJob(
-        { id: "1", name: "ping", data: { requestedAt: "2026-11-08T10:00:00.000Z", source: "api" } },
+        {
+          id: "1",
+          name: "ping",
+          data: { requestedAt: "2026-11-08T10:00:00.000Z", source: "api" },
+        },
         logger,
       ),
     ).resolves.toEqual({ ok: true });

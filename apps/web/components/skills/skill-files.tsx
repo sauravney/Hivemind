@@ -32,7 +32,10 @@ export function SkillFiles({ workspaceId, skill: initial }: { workspaceId: strin
           continue;
         }
         const path = file.name.replace(/[^\w.-]+/g, "-");
-        await api.skills.putFile(workspaceId, skill.id, { path, content: await file.text() });
+        await api.skills.putFile(workspaceId, skill.id, {
+          path,
+          content: await file.text(),
+        });
       }
       await refresh();
     } catch (failure) {

@@ -57,7 +57,10 @@ describe("presentations", () => {
   it("reads slides in order as pages, with their speaker notes", () => {
     expect(pptxSections(deck())).toEqual([
       { text: "Quarterly review\nRevenue & growth", page: 1 },
-      { text: "Roadmap\nLaunch on May 14th\nNotes:\nMention the beta first", page: 2 },
+      {
+        text: "Roadmap\nLaunch on May 14th\nNotes:\nMention the beta first",
+        page: 2,
+      },
       { text: "Questions", page: 3 },
     ]);
   });

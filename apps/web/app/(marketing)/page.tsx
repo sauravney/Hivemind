@@ -1,4 +1,3 @@
-import { PLANS } from "@hivemind/contracts";
 import type { Metadata } from "next";
 import { Home } from "@/components/marketing/home";
 import { site } from "@/lib/site";
@@ -35,13 +34,6 @@ const structuredData = {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       publisher: { "@id": `${site.url}/#organization` },
-      offers: Object.values(PLANS).map((plan) => ({
-        "@type": "Offer",
-        name: plan.name,
-        price: plan.price.usd,
-        priceCurrency: "USD",
-        url: `${site.url}/pricing`,
-      })),
     },
   ],
 };

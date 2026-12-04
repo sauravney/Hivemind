@@ -20,6 +20,7 @@ import { createAiService } from "./modules/ai/ai.service";
 import { createAuthController } from "./modules/auth/auth.controller";
 import { createAuthRouter } from "./modules/auth/auth.routes";
 import { createAuthService } from "./modules/auth/auth.service";
+import { createTwoFactorService } from "./modules/auth/two-factor.service";
 import { createRefreshCookie } from "./modules/auth/cookies";
 import { createPasswordHasher, type PasswordHasher } from "./modules/auth/password";
 import { createSessionTokens } from "./modules/auth/tokens";
@@ -161,13 +162,21 @@ export function createApp({
     box: connectors.box,
     audit,
   });
- = createUsersService({ db });
+  const twoFactorService = createTwoFactorService({
+    audit,
+    db,
+    box: connectors.box,
+    passwords: passwordHasher,
+    mailer,
+    logger,
+  });
+  const usersService = createUsersService({ db });
   const workspacesService = createWorkspacesService({
     db,
     audit,
     logger,
     purge: async ({ workspaceId, documentIds }) => {
-      // Search and graph entries can't be reached once the workspace is gone, so a
+      // Search entries can't be reached once the workspace is gone, so a
       // failure there is logged; the files are the user's data and must go.
       const bestEffort = (what: string, work: () => Promise<unknown>) =>
         work().catch((error: unknown) =>
@@ -254,7 +263,7 @@ export function createApp({
   app.use(
     "/users",
     createUsersRouter({
-      controller: createUsersController(usersService, authService, refreshCookie),
+      controller: createUsersController(usersService, authService, refreshCookie, twoFactorService),
       authenticate,
       passwordRateLimit: config.rateLimits.password,
       emailRateLimit: config.rateLimits.signup,

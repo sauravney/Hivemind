@@ -1,10 +1,8 @@
-import type { AccessTokenScope, UserRole } from "@hivemind/contracts";
+import type { UserRole } from "@hivemind/contracts";
 
 export interface AuthContext {
   userId: string;
   role: UserRole;
-  /** Set when the request used a personal access token instead of signing in. */
-  token?: { id: string; workspaceId: string; scopes: AccessTokenScope[] };
 }
 
 declare global {

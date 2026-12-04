@@ -1,10 +1,8 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { Button, cn, Sheet, Tooltip, TooltipProvider } from "@hivemind/ui";
 import {
   FileText,
-  Images,
   PanelLeft,
   PanelLeftClose,
   PanelLeftOpen,
@@ -24,16 +22,9 @@ import { ThreadList } from "./chat/thread-list";
 import { EmailReminder } from "./email-reminder";
 import { UserMenu } from "./user-menu";
 import { WorkspaceSwitcher } from "./workspace-switcher";
-import { useVoiceStore } from "@/lib/voice-store";
-
-// Voice mode loads only when a conversation starts: the LiveKit SDK is large.
-const VoiceMode = dynamic(() => import("./voice/voice-mode").then((module) => module.VoiceMode), {
-  ssr: false,
-});
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/documents", label: "Documents", icon: FileText },
-  { href: "/gallery", label: "Gallery", icon: Images },
   { href: "/skills", label: "Skills", icon: Sparkles },
   { href: "/connectors", label: "Connectors", icon: Plug },
   { href: "/members", label: "Members", icon: Users },
@@ -188,7 +179,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const toggleCollapsed = useSidebarStore((state) => state.toggle);
   const { current } = useCurrentWorkspace();
   const sidebarId = useId();
-  const voiceOpen = useVoiceStore((state) => state.request !== null);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -239,7 +229,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <PanelLeft className="size-5" aria-hidden="true" />
             </Button>
-            <span className="font-display truncate font-semibold">{current?.name ?? "Hivemind"}</span>
+            <span className="font-display truncate font-semibold">
+              {current?.name ?? "Hivemind"}
+            </span>
           </header>
           <EmailReminder />
           {/* relative: hidden screen-reader text is placed against this scroll box, not the page,
@@ -249,7 +241,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </main>
         </div>
       </div>
-      {voiceOpen ? <VoiceMode /> : null}
     </TooltipProvider>
   );
 }

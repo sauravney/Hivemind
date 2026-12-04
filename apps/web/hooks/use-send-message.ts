@@ -1,7 +1,12 @@
 "use client";
 
 import { toApiClientError, type ApiClientError } from "@hivemind/api-client";
-import { queryKeys, updateThreadLists, upsertThreadInList, useApi } from "@hivemind/api-client/react";
+import {
+  queryKeys,
+  updateThreadLists,
+  upsertThreadInList,
+  useApi,
+} from "@hivemind/api-client/react";
 import type {
   AgentModeName,
   Attachment,

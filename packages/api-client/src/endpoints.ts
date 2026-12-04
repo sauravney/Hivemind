@@ -1,28 +1,4 @@
 import {
-  billingSummarySchema,
-  checkoutResponseSchema,
-  portalResponseSchema,
-  type BillingSummary,
-  type CheckoutRequest,
-  type Invoice,
-  invoiceListResponseSchema,
-  type UpdateTaxDetailsRequest,
-  type UpdateExtraUsageRequest,
-  adminModelsResponseSchema,
-  adminOverviewSchema,
-  adminUsageResponseSchema,
-  adminVoiceResponseSchema,
-  type AdminVoiceResponse,
-  adminUserDetailSchema,
-  adminUserListResponseSchema,
-  type AdminAuditQuery,
-  type AdminModels,
-  type AdminModelsResponse,
-  type AdminOverview,
-  type AdminUsageResponse,
-  type AdminUserDetail,
-  type AdminUserListResponse,
-  type UpdateAdminUserRequest,
   acceptInvitationResponseSchema,
   auditLogResponseSchema,
   invitationListResponseSchema,
@@ -36,20 +12,6 @@ import {
   type Invitation,
   type InvitationPreview,
   type Member,
-  connectedAppListResponseSchema,
-  oauthAuthorizationSchema,
-  oauthRedirectResponseSchema,
-  type ConnectedApp,
-  type OAuthAuthorization,
-  identityListResponseSchema,
-  oauthLinkResponseSchema,
-  phoneCodeSentResponseSchema,
-  signInOptionsSchema,
-  type Identity,
-  type IdentityProvider,
-  type PhoneCodeSentResponse,
-  type PhoneVerifyRequest,
-  type SignInOptions,
   authResponseSchema,
   loginResponseSchema,
   recoveryCodesResponseSchema,
@@ -70,29 +32,15 @@ import {
   uploadPartsResponseSchema,
   documentListResponseSchema,
   documentSchema,
-  graphOverviewSchema,
   downloadResponseSchema,
   searchResponseSchema,
   skillListResponseSchema,
   memoryResponseSchema,
-  voiceChallengeSchema,
-  voiceListSchema,
-  voiceOptionSchema,
-  voiceSessionSchema,
-  voiceStatusSchema,
-  type VoiceChallenge,
-  type VoiceList,
-  type VoiceOption,
-  type CreateVoiceSessionRequest,
-  type VoiceSession,
-  type VoiceStatus,
   memorySchema,
   teamMemoryListResponseSchema,
   teamMemorySchema,
   type TeamMemory,
   memorySettingsSchema,
-  accessTokenListResponseSchema,
-  createAccessTokenResponseSchema,
   connectorConnectionSchema,
   connectorListResponseSchema,
   createConnectionResponseSchema,
@@ -111,7 +59,6 @@ import {
   type UsageSummary,
   type Attachment,
   type DocumentSummary,
-  type GraphOverview,
   type PresignedUpload,
   type SearchRequest,
   type SearchResponse,
@@ -120,9 +67,6 @@ import {
   type MemoryResponse,
   type MemorySettings,
   type UpdateMemorySettingsRequest,
-  type AccessToken,
-  type CreateAccessTokenRequest,
-  type CreateAccessTokenResponse,
   type ConnectorConnection,
   type ConnectorListResponse,
   type CreateConnectionRequest,
@@ -138,17 +82,9 @@ import {
   type SignupRequest,
   type UpdateProfileRequest,
   type Workspace,
-  type GenerateImageRequest,
   type UpdateWorkspacePolicies,
   type WorkspacePolicies,
   workspacePoliciesSchema,
-  type GenerateVideoRequest,
-  type MediaItem,
-  type MediaListResponse,
-  type MediaStatus,
-  mediaItemSchema,
-  mediaListResponseSchema,
-  mediaStatusResponseSchema,
 } from "@hivemind/contracts";
 import type { z } from "zod";
 import type { ApiClient } from "./client";
@@ -171,20 +107,6 @@ export function createApi(client: ApiClient) {
       /** A session, or a request for the second sign-in step. */
       login: async (input: LoginRequest): Promise<LoginResponse> =>
         parse(loginResponseSchema, (await http.post("/auth/login", input)).data),
-      options: async (): Promise<SignInOptions> =>
-        parse(signInOptionsSchema, (await http.get("/auth/options")).data),
-      /** Where the browser goes to sign in with Google or GitHub (a full-page navigation). */
-      oauthStartUrl: (provider: IdentityProvider, next?: string): string => {
-        const url = new URL(`/auth/oauth/${provider}/start`, client.baseURL);
-        if (next) url.searchParams.set("next", next);
-        return url.toString();
-      },
-      exchangeTicket: async (ticket: string): Promise<LoginResponse> =>
-        parse(loginResponseSchema, (await http.post("/auth/oauth/exchange", { ticket })).data),
-      startPhoneSignIn: async (phone: string): Promise<PhoneCodeSentResponse> =>
-        parse(phoneCodeSentResponseSchema, (await http.post("/auth/phone/start", { phone })).data),
-      verifyPhoneSignIn: async (input: PhoneVerifyRequest): Promise<LoginResponse> =>
-        parse(loginResponseSchema, (await http.post("/auth/phone/verify", input)).data),
       completeTwoFactor: async (input: TwoFactorLoginRequest): Promise<AuthResponse> =>
         parse(authResponseSchema, (await http.post("/auth/login/two-factor", input)).data),
       forgotPassword: async (email: string): Promise<void> => {
@@ -217,20 +139,6 @@ export function createApi(client: ApiClient) {
       },
       changePassword: async (input: ChangePasswordRequest): Promise<AuthResponse> =>
         parse(authResponseSchema, (await http.post("/users/me/password", input)).data),
-      identities: async (): Promise<Identity[]> =>
-        parse(identityListResponseSchema, (await http.get("/users/me/identities")).data).identities,
-      /** The provider URL to send the browser to; the callback links the account. */
-      linkIdentity: async (provider: IdentityProvider): Promise<string> =>
-        parse(oauthLinkResponseSchema, (await http.post(`/auth/oauth/${provider}/link`)).data).url,
-      unlinkIdentity: async (provider: IdentityProvider): Promise<void> => {
-        await http.delete(`/users/me/identities/${provider}`);
-      },
-      addPhone: async (phone: string): Promise<PhoneCodeSentResponse> =>
-        parse(phoneCodeSentResponseSchema, (await http.post("/users/me/phone", { phone })).data),
-      confirmPhone: async (input: PhoneVerifyRequest): Promise<PublicUser> =>
-        parse(publicUserSchema, (await http.post("/users/me/phone/verify", input)).data),
-      removePhone: async (): Promise<PublicUser> =>
-        parse(publicUserSchema, (await http.delete("/users/me/phone")).data),
       twoFactor: {
         setup: async (): Promise<TwoFactorSetupResponse> =>
           parse(twoFactorSetupResponseSchema, (await http.post("/users/me/two-factor/setup")).data),
@@ -262,7 +170,11 @@ export function createApi(client: ApiClient) {
       ): Promise<Member> =>
         parse(
           memberSchema,
-          (await http.patch(`/workspaces/${workspaceId}/members/${userId}`, { role })).data,
+          (
+            await http.patch(`/workspaces/${workspaceId}/members/${userId}`, {
+              role,
+            })
+          ).data,
         ),
       /** Removes a member, or leaves when it's the current user. */
       remove: async (workspaceId: string, userId: string): Promise<void> => {
@@ -294,87 +206,6 @@ export function createApi(client: ApiClient) {
           ).data,
         ),
     },
-    /** A workspace's plan, usage limits, extra usage, and payments. */
-    billing: {
-      summary: async (workspaceId: string): Promise<BillingSummary> =>
-        parse(billingSummarySchema, (await http.get(`/workspaces/${workspaceId}/billing`)).data),
-      updateExtraUsage: async (
-        workspaceId: string,
-        input: UpdateExtraUsageRequest,
-      ): Promise<BillingSummary> =>
-        parse(
-          billingSummarySchema,
-          (await http.put(`/workspaces/${workspaceId}/billing/extra-usage`, input)).data,
-        ),
-      /** A payment page to go to, or null when the existing subscription was switched. */
-      checkout: async (workspaceId: string, input: CheckoutRequest): Promise<string | null> =>
-        parse(
-          checkoutResponseSchema,
-          (await http.post(`/workspaces/${workspaceId}/billing/checkout`, input)).data,
-        ).url,
-      portal: async (workspaceId: string): Promise<string> =>
-        parse(
-          portalResponseSchema,
-          (await http.post(`/workspaces/${workspaceId}/billing/portal`)).data,
-        ).url,
-      setCancel: async (workspaceId: string, cancel: boolean): Promise<BillingSummary> =>
-        parse(
-          billingSummarySchema,
-          (await http.post(`/workspaces/${workspaceId}/billing/cancel`, { cancel })).data,
-        ),
-      /** The business's name and GSTIN, for tax invoices. */
-      updateTax: async (
-        workspaceId: string,
-        input: UpdateTaxDetailsRequest,
-      ): Promise<BillingSummary> =>
-        parse(
-          billingSummarySchema,
-          (await http.put(`/workspaces/${workspaceId}/billing/tax`, input)).data,
-        ),
-      invoices: async (workspaceId: string): Promise<Invoice[]> =>
-        parse(
-          invoiceListResponseSchema,
-          (await http.get(`/workspaces/${workspaceId}/billing/invoices`)).data,
-        ).invoices,
-    },
-    /** Platform admins only; the API checks the role on every call. */
-    admin: {
-      overview: async (): Promise<AdminOverview> =>
-        parse(adminOverviewSchema, (await http.get("/admin/overview")).data),
-      users: async (
-        query: { query?: string; cursor?: string; limit?: number } = {},
-      ): Promise<AdminUserListResponse> =>
-        parse(
-          adminUserListResponseSchema,
-          (await http.get("/admin/users", { params: query })).data,
-        ),
-      user: async (userId: string): Promise<AdminUserDetail> =>
-        parse(adminUserDetailSchema, (await http.get(`/admin/users/${userId}`)).data),
-      updateUser: async (
-        userId: string,
-        change: UpdateAdminUserRequest,
-      ): Promise<AdminUserDetail> =>
-        parse(adminUserDetailSchema, (await http.patch(`/admin/users/${userId}`, change)).data),
-      signOutUser: async (userId: string): Promise<void> => {
-        await http.post(`/admin/users/${userId}/sign-out`);
-      },
-      models: async (): Promise<AdminModelsResponse> =>
-        parse(adminModelsResponseSchema, (await http.get("/admin/models")).data),
-      saveModels: async (models: AdminModels): Promise<AdminModelsResponse> =>
-        parse(adminModelsResponseSchema, (await http.put("/admin/models", models)).data),
-      voice: async (days: number): Promise<AdminVoiceResponse> =>
-        parse(
-          adminVoiceResponseSchema,
-          (await http.get("/admin/voice", { params: { days } })).data,
-        ),
-      usage: async (days: number): Promise<AdminUsageResponse> =>
-        parse(
-          adminUsageResponseSchema,
-          (await http.get("/admin/usage", { params: { days } })).data,
-        ),
-      auditLog: async (query: AdminAuditQuery = {}): Promise<AuditLogResponse> =>
-        parse(auditLogResponseSchema, (await http.get("/admin/audit-log", { params: query })).data),
-    },
     invitations: {
       preview: async (token: string): Promise<InvitationPreview> =>
         parse(invitationPreviewSchema, (await http.get(`/invitations/${token}`)).data),
@@ -383,40 +214,6 @@ export function createApi(client: ApiClient) {
           acceptInvitationResponseSchema,
           (await http.post(`/invitations/${token}/accept`)).data,
         ).workspace,
-    },
-    /** Signing outside MCP clients in: the consent page and connected apps. */
-    oauth: {
-      describe: async (authorizationId: string): Promise<OAuthAuthorization> =>
-        parse(
-          oauthAuthorizationSchema,
-          (await http.get(`/oauth/authorizations/${authorizationId}`)).data,
-        ),
-      /** Returns where to send the browser: back to the client with a code. */
-      approve: async (
-        authorizationId: string,
-        workspaceId: string,
-        scopes?: string[],
-      ): Promise<string> =>
-        parse(
-          oauthRedirectResponseSchema,
-          (
-            await http.post(`/oauth/authorizations/${authorizationId}/approve`, {
-              workspaceId,
-              scopes,
-            })
-          ).data,
-        ).redirectUrl,
-      deny: async (authorizationId: string): Promise<string> =>
-        parse(
-          oauthRedirectResponseSchema,
-          (await http.post(`/oauth/authorizations/${authorizationId}/deny`)).data,
-        ).redirectUrl,
-      apps: async (): Promise<ConnectedApp[]> =>
-        parse(connectedAppListResponseSchema, (await http.get("/users/me/connected-apps")).data)
-          .apps,
-      disconnect: async (appId: string): Promise<void> => {
-        await http.delete(`/users/me/connected-apps/${appId}`);
-      },
     },
     workspaces: {
       list: async (): Promise<Workspace[]> =>
@@ -456,7 +253,11 @@ export function createApi(client: ApiClient) {
       ): Promise<ThreadListResponse> =>
         parse(
           threadListResponseSchema,
-          (await http.get(`/workspaces/${workspaceId}/threads`, { params: { before, q } })).data,
+          (
+            await http.get(`/workspaces/${workspaceId}/threads`, {
+              params: { before, q },
+            })
+          ).data,
         ),
       thread: async (workspaceId: string, threadId: string): Promise<ThreadResponse> =>
         parse(
@@ -470,7 +271,11 @@ export function createApi(client: ApiClient) {
       ): Promise<ThreadSummary> =>
         parse(
           threadSummarySchema,
-          (await http.patch(`/workspaces/${workspaceId}/threads/${threadId}`, { title })).data,
+          (
+            await http.patch(`/workspaces/${workspaceId}/threads/${threadId}`, {
+              title,
+            })
+          ).data,
         ),
       remove: async (workspaceId: string, threadId: string): Promise<void> => {
         await http.delete(`/workspaces/${workspaceId}/threads/${threadId}`);
@@ -528,7 +333,11 @@ export function createApi(client: ApiClient) {
       add: async (workspaceId: string, content: string): Promise<Memory> =>
         parse(
           memorySchema,
-          (await http.post(`/workspaces/${workspaceId}/memory/memories`, { content })).data,
+          (
+            await http.post(`/workspaces/${workspaceId}/memory/memories`, {
+              content,
+            })
+          ).data,
         ),
       update: async (workspaceId: string, memoryId: string, content: string): Promise<Memory> =>
         parse(
@@ -552,7 +361,11 @@ export function createApi(client: ApiClient) {
         add: async (workspaceId: string, content: string): Promise<TeamMemory> =>
           parse(
             teamMemorySchema,
-            (await http.post(`/workspaces/${workspaceId}/memory/team`, { content })).data,
+            (
+              await http.post(`/workspaces/${workspaceId}/memory/team`, {
+                content,
+              })
+            ).data,
           ),
         update: async (
           workspaceId: string,
@@ -567,25 +380,6 @@ export function createApi(client: ApiClient) {
         remove: async (workspaceId: string, memoryId: string): Promise<void> => {
           await http.delete(`/workspaces/${workspaceId}/memory/team/${memoryId}`);
         },
-      },
-    },
-    accessTokens: {
-      list: async (workspaceId: string): Promise<AccessToken[]> =>
-        parse(
-          accessTokenListResponseSchema,
-          (await http.get(`/workspaces/${workspaceId}/access-tokens`)).data,
-        ).tokens,
-      /** The response holds the token itself; it can't be fetched again. */
-      create: async (
-        workspaceId: string,
-        input: CreateAccessTokenRequest,
-      ): Promise<CreateAccessTokenResponse> =>
-        parse(
-          createAccessTokenResponseSchema,
-          (await http.post(`/workspaces/${workspaceId}/access-tokens`, input)).data,
-        ),
-      revoke: async (workspaceId: string, tokenId: string): Promise<void> => {
-        await http.delete(`/workspaces/${workspaceId}/access-tokens/${tokenId}`);
       },
     },
     connectors: {
@@ -656,18 +450,6 @@ export function createApi(client: ApiClient) {
         });
       },
     },
-    graph: {
-      /** The knowledge graph's size and, with an entity, its connections. */
-      explore: async (workspaceId: string, entity?: string): Promise<GraphOverview> =>
-        parse(
-          graphOverviewSchema,
-          (
-            await http.get(`/workspaces/${workspaceId}/graph`, {
-              params: entity ? { entity, depth: 2 } : {},
-            })
-          ).data,
-        ),
-    },
     documents: {
       list: async (workspaceId: string): Promise<DocumentSummary[]> =>
         parse(
@@ -685,7 +467,10 @@ export function createApi(client: ApiClient) {
         workspaceId: string,
         file: File,
         onProgress?: (fraction: number) => void,
-        options: { resume?: string; onStart?: (documentId: string) => void } = {},
+        options: {
+          resume?: string;
+          onStart?: (documentId: string) => void;
+        } = {},
       ): Promise<DocumentSummary> => {
         const base = `/workspaces/${workspaceId}/documents`;
         let documentId: string | undefined;
@@ -697,7 +482,10 @@ export function createApi(client: ApiClient) {
               (await http.get(`${base}/${options.resume}/parts`)).data,
             );
             documentId = options.resume;
-            plan = { ...parts, uploaded: new Set(parts.uploaded.map((part) => part.partNumber)) };
+            plan = {
+              ...parts,
+              uploaded: new Set(parts.uploaded.map((part) => part.partNumber)),
+            };
           } catch {
             // Gone or finished: start again.
           }
@@ -705,7 +493,12 @@ export function createApi(client: ApiClient) {
         if (!documentId) {
           const created = parse(
             createDocumentResponseSchema,
-            (await http.post(base, { filename: file.name, sizeBytes: file.size })).data,
+            (
+              await http.post(base, {
+                filename: file.name,
+                sizeBytes: file.size,
+              })
+            ).data,
           );
           documentId = created.document.id;
           if (created.multipart) plan = { ...created.multipart, uploaded: new Set() };
@@ -752,141 +545,15 @@ export function createApi(client: ApiClient) {
           (await http.put(`/workspaces/${workspaceId}/policies`, input)).data,
         ),
     },
-    media: {
-      /** Whether this server makes images and videos. */
-      status: async (workspaceId: string): Promise<MediaStatus> =>
-        parse(
-          mediaStatusResponseSchema,
-          (await http.get(`/workspaces/${workspaceId}/media/status`)).data,
-        ),
-      /** The user's gallery, newest first. */
-      list: async (
-        workspaceId: string,
-        query: { kind?: "image" | "video"; before?: string; limit?: number } = {},
-      ): Promise<MediaListResponse> =>
-        parse(
-          mediaListResponseSchema,
-          (await http.get(`/workspaces/${workspaceId}/media`, { params: query })).data,
-        ),
-      get: async (workspaceId: string, mediaId: string): Promise<MediaItem> =>
-        parse(
-          mediaItemSchema,
-          (await http.get(`/workspaces/${workspaceId}/media/${mediaId}`)).data,
-        ),
-      /** Makes an image from a prompt, or edits the source images. */
-      generateImage: async (workspaceId: string, input: GenerateImageRequest): Promise<MediaItem> =>
-        parse(
-          mediaItemSchema,
-          (
-            await http.post(`/workspaces/${workspaceId}/media/images`, input, {
-              timeout: 240_000,
-            })
-          ).data,
-        ),
-      /** Starts a video; it's made in the background and the item says how far along it is. */
-      startVideo: async (workspaceId: string, input: GenerateVideoRequest): Promise<MediaItem> =>
-        parse(
-          mediaItemSchema,
-          (await http.post(`/workspaces/${workspaceId}/media/videos`, input)).data,
-        ),
-      /** The file (or its small preview) as a Blob: img tags can't send the auth header. */
-      blob: async (
-        workspaceId: string,
-        mediaId: string,
-        variant: "original" | "preview" = "original",
-      ): Promise<Blob> =>
-        (
-          await http.get<Blob>(`/workspaces/${workspaceId}/media/${mediaId}/content`, {
-            params: { variant },
-            responseType: "blob",
-          })
-        ).data,
-      remove: async (workspaceId: string, mediaId: string): Promise<void> => {
-        await http.delete(`/workspaces/${workspaceId}/media/${mediaId}`);
-      },
-    },
-    voice: {
-      /** Whether this server offers voice conversations. */
-      status: async (workspaceId: string): Promise<VoiceStatus> =>
-        parse(voiceStatusSchema, (await http.get(`/workspaces/${workspaceId}/voice/status`)).data),
-      /** Starts a conversation: a new chat, or `threadId` continued by voice. */
-      start: async (
-        workspaceId: string,
-        input: CreateVoiceSessionRequest = {},
-      ): Promise<VoiceSession> =>
-        parse(
-          voiceSessionSchema,
-          (await http.post(`/workspaces/${workspaceId}/voice/sessions`, input)).data,
-        ),
-      end: async (workspaceId: string, sessionId: string): Promise<void> => {
-        await http.post(`/workspaces/${workspaceId}/voice/sessions/${sessionId}/end`);
-      },
-      /** The voices Hivemind can speak with, and which one is chosen. */
-      voices: async (workspaceId: string): Promise<VoiceList> =>
-        parse(voiceListSchema, (await http.get(`/workspaces/${workspaceId}/voice/voices`)).data),
-      selectVoice: async (workspaceId: string, voiceId: string): Promise<void> => {
-        await http.put(`/workspaces/${workspaceId}/voice/voices/selected`, { voiceId });
-      },
-      /** A passage and one-time code to read aloud before adding a voice. */
-      voiceChallenge: async (workspaceId: string): Promise<VoiceChallenge> =>
-        parse(
-          voiceChallengeSchema,
-          (await http.post(`/workspaces/${workspaceId}/voice/voices/challenge`)).data,
-        ),
-      /** Adds the user's own voice from their recording of the passage and code. */
-      addVoice: async (
-        workspaceId: string,
-        input: { token: string; name: string; recording: Blob },
-      ): Promise<VoiceOption> =>
-        parse(
-          voiceOptionSchema,
-          (
-            await http.post(`/workspaces/${workspaceId}/voice/voices`, input.recording, {
-              params: { name: input.name },
-              headers: {
-                "Content-Type": input.recording.type.split(";")[0] || "audio/webm",
-                "X-Voice-Challenge": input.token,
-              },
-              timeout: 120_000,
-            })
-          ).data,
-        ),
-      removeVoice: async (workspaceId: string, ownVoiceId: string): Promise<void> => {
-        await http.delete(`/workspaces/${workspaceId}/voice/voices/${ownVoiceId}`);
-      },
-      /** A reply read aloud in the user's chosen voice, as an MP3. */
-      speak: async (workspaceId: string, messageId: string): Promise<Blob> =>
-        (
-          await http.post(
-            `/workspaces/${workspaceId}/voice/speak`,
-            { messageId },
-            { responseType: "blob", timeout: 60_000 },
-          )
-        ).data as Blob,
-      /** A short recording as text, for the composer. */
-      transcribe: async (workspaceId: string, recording: Blob): Promise<string> =>
-        (
-          (
-            await http.post(`/workspaces/${workspaceId}/voice/transcribe`, recording, {
-              headers: { "Content-Type": recording.type.split(";")[0] || "audio/webm" },
-              timeout: 60_000,
-            })
-          ).data as { text: string }
-        ).text,
-      /** A few seconds of a voice, as an MP3. */
-      voicePreview: async (workspaceId: string, voiceId: string): Promise<Blob> =>
-        (
-          await http.get(
-            `/workspaces/${workspaceId}/voice/voices/${encodeURIComponent(voiceId)}/preview`,
-            { responseType: "blob" },
-          )
-        ).data as Blob,
-    },
     usage: {
       summary: async (workspaceId: string, days = 30): Promise<UsageSummary> =>
         parse(
           usageSummarySchema,
-          (await http.get(`/workspaces/${workspaceId}/usage`, { params: { days } })).data,
+          (
+            await http.get(`/workspaces/${workspaceId}/usage`, {
+              params: { days },
+            })
+          ).data,
         ),
     },
   };
@@ -942,7 +609,12 @@ async function uploadParts(
         try {
           const partNumber = number;
           await putToStorage(
-            { url: await urlFor(number), method: "PUT", headers: {}, expiresAt: "" },
+            {
+              url: await urlFor(number),
+              method: "PUT",
+              headers: {},
+              expiresAt: "",
+            },
             blob,
             (fraction) => {
               inFlight.set(partNumber, fraction * blob.size);

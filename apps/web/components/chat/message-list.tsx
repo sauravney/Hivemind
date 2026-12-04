@@ -1,28 +1,17 @@
 "use client";
 
-import { imageReferences, parseMessageSegments, type ChatMessage } from "@hivemind/contracts";
-import { MediaImage } from "@/components/media/media-image";
-import { ReplyMedia } from "@/components/media/reply-media";
+import type { ChatMessage } from "@hivemind/contracts";
 import { MemoryNotes } from "./memory-note";
-import { ArtifactCard } from "@/components/artifacts/artifact-card";
 import { useModels } from "@hivemind/api-client/react";
 import { Button } from "@hivemind/ui";
-import {
-  AudioLines,
-  ChevronLeft,
-  ChevronRight,
-  CircleAlert,
-  Pencil,
-  RotateCcw,
-} from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, CircleAlert, Pencil, RotateCcw } from "lucide-react";
+import { useId, useState } from "react";
 import { chatErrorMessage } from "@/lib/chat-errors";
 import type { LiveReply } from "@/lib/chat-store";
 import { AttachmentChip } from "./attachment-chip";
 import { SourceList } from "./citations";
 import { CopyButton, Markdown } from "./markdown";
 import { ActivityPanel } from "./activity";
-import { ReadAloudButton } from "./read-aloud";
 import { ApprovalCard, ToolCallList } from "./tool-calls";
 
 const ACTION =
@@ -140,22 +129,9 @@ function UserMessage({
       </div>
     );
   }
-  const { ids: referenced, text } = imageReferences(message.content);
+  const text = message.content;
   return (
     <div className="group flex flex-col items-end gap-2">
-      {referenced.length > 0 ? (
-        <div className="flex flex-wrap justify-end gap-2" aria-label="Images this message is about">
-          {referenced.map((id) => (
-            <MediaImage
-              key={id}
-              workspaceId={workspaceId}
-              mediaId={id}
-              alt="The image to edit"
-              className="border-line size-16 rounded-lg border"
-            />
-          ))}
-        </div>
-      ) : null}
       {message.attachments.length > 0 ? (
         <div className="flex flex-wrap justify-end gap-2">
           {message.attachments.map((attachment) => (
@@ -166,7 +142,6 @@ function UserMessage({
       <div className="bg-paper border-line max-w-[85%] rounded-2xl rounded-br-md border px-4 py-2.5 [overflow-wrap:anywhere] whitespace-pre-wrap">
         {text}
       </div>
-      {message.voiceSessionId ? <Spoken /> : null}
       {message.versions ? (
         <VersionSwitcher versions={message.versions} onSwitch={onSwitchVersion} />
       ) : null}
@@ -184,16 +159,6 @@ function UserMessage({
         </div>
       ) : null}
     </div>
-  );
-}
-
-/** Marks a message that was said in a voice conversation rather than typed. */
-function Spoken() {
-  return (
-    <span className="text-muted inline-flex items-center gap-1 text-xs">
-      <AudioLines className="size-3.5" aria-hidden="true" />
-      Spoken
-    </span>
   );
 }
 
@@ -216,46 +181,6 @@ function Thinking({ searching = false }: { searching?: boolean }) {
   );
 }
 
-/** Where a reply's artifacts open: the chat, and which version each one is. */
-export interface ArtifactContext {
-  threadKey: string;
-  versionOf(messageId: string, identifier: string): number;
-}
-
-/** A reply's text, with any artifacts as cards that open beside the chat. */
-function ReplyBody({
-  content,
-  sources,
-  messageId,
-  artifacts,
-}: {
-  content: string;
-  sources: ChatMessage["sources"];
-  messageId: string;
-  artifacts?: ArtifactContext | undefined;
-}) {
-  const segments = useMemo(() => parseMessageSegments(content), [content]);
-  if (!artifacts || !segments.some((segment) => segment.kind === "artifact")) {
-    return <Markdown text={content} sources={sources} />;
-  }
-  return (
-    <div>
-      {segments.map((segment, index) =>
-        segment.kind === "text" ? (
-          <Markdown key={index} text={segment.text} sources={sources} />
-        ) : (
-          <ArtifactCard
-            key={index}
-            threadKey={artifacts.threadKey}
-            artifact={segment}
-            version={artifacts.versionOf(messageId, segment.identifier)}
-          />
-        ),
-      )}
-    </div>
-  );
-}
-
 export type DecideHandler = (
   message: ChatMessage,
   callId: string,
@@ -265,9 +190,6 @@ export type DecideHandler = (
 function AssistantMessage({
   workspaceId,
   message,
-  messageId,
-  artifacts,
-  readAloud,
   streaming,
   searching,
   modelLabel,
@@ -277,13 +199,8 @@ function AssistantMessage({
   message: Pick<
     ChatMessage,
     "content" | "status" | "errorCode" | "sources" | "toolCalls" | "activity" | "agentMode"
-  > & { voiceSessionId?: string | null };
+  >;
   workspaceId: string;
-  /** The reply's ID ("live" while it streams), for its artifacts' versions. */
-  messageId: string;
-  artifacts?: ArtifactContext | undefined;
-  /** Where the saved reply lives, so it can be read aloud. */
-  readAloud?: { workspaceId: string; messageId: string } | undefined;
   streaming?: boolean;
   searching?: boolean;
   modelLabel?: string | undefined;
@@ -309,16 +226,10 @@ function AssistantMessage({
       />
       <ToolCallList calls={message.toolCalls} />
       {hasText ? (
-        <ReplyBody
-          content={message.content}
-          sources={message.sources}
-          messageId={messageId}
-          artifacts={artifacts}
-        />
+        <Markdown text={message.content} sources={message.sources} />
       ) : streaming && !busy ? (
         <Thinking searching={searching ?? false} />
       ) : null}
-      <ReplyMedia workspaceId={workspaceId} calls={message.toolCalls} />
       {!streaming ? <MemoryNotes workspaceId={workspaceId} calls={message.toolCalls} /> : null}
       {pending ? (
         <ApprovalCard
@@ -336,16 +247,12 @@ function AssistantMessage({
       {!streaming && (hasText || onRetry) ? (
         <div className="text-muted flex items-center gap-2 text-xs">
           {hasText ? <CopyButton text={message.content} label="Copy reply" /> : null}
-          {hasText && readAloud && message.status === "complete" ? (
-            <ReadAloudButton workspaceId={readAloud.workspaceId} messageId={readAloud.messageId} />
-          ) : null}
           {onRetry ? (
             <button type="button" className={ACTION} aria-label="Retry reply" onClick={onRetry}>
               <RotateCcw className="size-4" aria-hidden="true" />
             </button>
           ) : null}
           {message.status === "stopped" ? <span>Stopped</span> : null}
-          {message.voiceSessionId ? <Spoken /> : null}
           {modelLabel ? (
             <span className="transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100">
               {modelLabel}
@@ -361,7 +268,6 @@ export function MessageList({
   workspaceId,
   messages,
   live,
-  artifacts,
   onDecide,
   onEdit,
   onSwitchVersion,
@@ -369,8 +275,6 @@ export function MessageList({
   workspaceId: string;
   messages: ChatMessage[];
   live?: LiveReply | undefined;
-  /** Opens replies' artifacts beside the chat; without it they show inline as text. */
-  artifacts?: ArtifactContext | undefined;
   /** Approves or declines the action a reply is waiting on. */
   onDecide?: DecideHandler | undefined;
   /** Rewrites the chat from a user message; the same text regenerates the reply. */
@@ -408,9 +312,6 @@ export function MessageList({
             <AssistantMessage
               workspaceId={workspaceId}
               message={message}
-              messageId={message.id}
-              artifacts={artifacts}
-              readAloud={{ workspaceId, messageId: message.id }}
               modelLabel={labelFor(message.modelId)}
               onRetry={
                 canRewrite && lastUser && message.id === last?.id
@@ -436,8 +337,6 @@ export function MessageList({
         <li>
           <AssistantMessage
             workspaceId={workspaceId}
-            messageId="live"
-            artifacts={artifacts}
             message={{
               content: live.text,
               status: "streaming",

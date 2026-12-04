@@ -103,7 +103,11 @@ describe("ingesting recordings", () => {
       registry: loadModelRegistry(),
       spend: createSpendGuard({
         store: memorySpendStore(),
-        limits: { userDailyUsd: 100, workspaceDailyUsd: 100, globalDailyUsd: 100 },
+        limits: {
+          userDailyUsd: 100,
+          workspaceDailyUsd: 100,
+          globalDailyUsd: 100,
+        },
         logger,
       }),
       ledger,
@@ -217,6 +221,9 @@ describe("ingesting recordings", () => {
     expect(
       await ingestDocument(broken.deps, { workspaceId, documentId }, { isLastAttempt: false }),
     ).toBe("failed");
-    expect(broken.changes.at(-1)).toEqual({ status: "failed", errorCode: "transcription_failed" });
+    expect(broken.changes.at(-1)).toEqual({
+      status: "failed",
+      errorCode: "transcription_failed",
+    });
   });
 });

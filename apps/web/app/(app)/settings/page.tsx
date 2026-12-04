@@ -9,24 +9,18 @@ import {
   updateWorkspaceRequestSchema,
 } from "@hivemind/contracts";
 import { Button, TextField } from "@hivemind/ui";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { FormError, FormSuccess } from "@/components/form-error";
-import { AccessTokensSection } from "@/components/settings/access-tokens-section";
 import { ActivitySection } from "@/components/settings/activity-section";
 import { AppearanceSection } from "@/components/settings/appearance-section";
-import { ConnectedAppsSection } from "@/components/settings/connected-apps-section";
 import { DeleteWorkspace } from "@/components/settings/delete-workspace";
 import { MemorySection } from "@/components/settings/memory-section";
 import { TeamMemorySection } from "@/components/settings/team-memory-section";
 import { PoliciesSection } from "@/components/settings/policies-section";
-import { BillingReturnNotice, PlanSection } from "@/components/settings/plan-section";
 import { SessionsSection } from "@/components/settings/sessions-section";
-import { SignInMethodsSection } from "@/components/settings/sign-in-methods-section";
 import { TwoFactorSection } from "@/components/settings/two-factor-section";
 import { UsageSection } from "@/components/settings/usage-section";
-import { VoiceSection } from "@/components/settings/voice-section";
-import { useVoiceStatus } from "@hivemind/api-client/react";
 import { useChangePassword, useResendEmailVerification, useUpdateProfile } from "@/hooks/use-auth";
 import { useCurrentWorkspace } from "@/hooks/use-current-workspace";
 import { applyApiError } from "@/lib/form-errors";
@@ -214,23 +208,6 @@ function WorkspaceSection() {
   );
 }
 
-function PlanSettings() {
-  const { current } = useCurrentWorkspace();
-  if (!current) return null;
-  return (
-    <Section
-      id="plan"
-      title="Plan and usage"
-      description={`Limits reset every five hours and every week. ${current.isPersonal ? "Your personal workspace has its own plan." : `${current.name}'s plan covers everyone in it.`}`}
-    >
-      <Suspense fallback={null}>
-        <BillingReturnNotice workspaceId={current.id} />
-      </Suspense>
-      <PlanSection key={current.id} workspaceId={current.id} isPersonal={current.isPersonal} />
-    </Section>
-  );
-}
-
 function UsageSettings() {
   const { current } = useCurrentWorkspace();
   if (!current) return null;
@@ -268,14 +245,15 @@ function PasswordSection() {
       setSaved("Password changed. You've been logged out on other devices.");
     } catch (error) {
       if (error instanceof ApiClientError && error.code === "invalid_current_password") {
-        form.setError("currentPassword", { message: "Current password is incorrect" });
+        form.setError("currentPassword", {
+          message: "Current password is incorrect",
+        });
         return;
       }
       applyApiError(error, form.setError, ["currentPassword", "newPassword"]);
     }
   });
 
-  // Accounts without a password set one from Sign-in methods instead.
   if (me.data && !me.data.hasPassword) return null;
 
   return (
@@ -336,21 +314,6 @@ function TeamMemorySettings() {
   );
 }
 
-function VoiceSettings() {
-  const { current } = useCurrentWorkspace();
-  const status = useVoiceStatus(current?.id);
-  if (!current || !status.data?.available) return null;
-  return (
-    <Section
-      id="voice"
-      title="Voice"
-      description="The voice Hivemind speaks with when you talk in voice mode."
-    >
-      <VoiceSection workspaceId={current.id} />
-    </Section>
-  );
-}
-
 function PolicySettings() {
   const { current } = useCurrentWorkspace();
   if (!current || current.isPersonal) return null;
@@ -365,20 +328,6 @@ function PolicySettings() {
   );
 }
 
-function AccessTokenSettings() {
-  const { current } = useCurrentWorkspace();
-  if (!current) return null;
-  return (
-    <Section
-      id="access-tokens"
-      title="Access tokens"
-      description="Connect outside tools, like Claude or Cursor, through Hivemind's MCP server. Apps that can sign in only need its URL; for the rest, make a token."
-    >
-      <AccessTokensSection workspaceId={current.id} />
-    </Section>
-  );
-}
-
 function ActivitySettings() {
   const { current } = useCurrentWorkspace();
   if (!current || (current.role !== "owner" && current.role !== "admin")) return null;
@@ -386,21 +335,9 @@ function ActivitySettings() {
     <Section
       id="activity"
       title="Activity"
-      description={`Changes to ${current.name}: members, tokens, connectors, and deleted documents. Kept for a year.`}
+      description={`Changes to ${current.name}: members, connectors, and deleted documents. Kept for a year.`}
     >
       <ActivitySection workspaceId={current.id} />
-    </Section>
-  );
-}
-
-function ConnectedAppsSettings() {
-  return (
-    <Section
-      id="connected-apps"
-      title="Connected apps"
-      description="Apps you signed in to Hivemind from. Each works in one workspace, with what you allowed it."
-    >
-      <ConnectedAppsSection />
     </Section>
   );
 }
@@ -408,15 +345,6 @@ function ConnectedAppsSettings() {
 function SecuritySettings() {
   return (
     <>
-      <Section
-        id="sign-in-methods"
-        title="Sign-in methods"
-        description="Ways you can log in to Hivemind. Keep at least one."
-      >
-        <Suspense fallback={null}>
-          <SignInMethodsSection />
-        </Suspense>
-      </Section>
       <Section
         id="two-factor"
         title="Two-step sign-in"
@@ -445,12 +373,8 @@ export default function SettingsPage() {
         <WorkspaceSection />
         <MemorySettings />
         <TeamMemorySettings />
-        <VoiceSettings />
         <PolicySettings />
-        <PlanSettings />
         <UsageSettings />
-        <AccessTokenSettings />
-        <ConnectedAppsSettings />
         <PasswordSection />
         <SecuritySettings />
         <ActivitySettings />

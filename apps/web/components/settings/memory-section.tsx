@@ -233,7 +233,11 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
               <Button
                 variant="danger"
                 loading={clear.isPending}
-                onClick={() => clear.mutate(undefined, { onSuccess: () => setClearing(false) })}
+                onClick={() =>
+                  clear.mutate(undefined, {
+                    onSuccess: () => setClearing(false),
+                  })
+                }
               >
                 Delete all
               </Button>

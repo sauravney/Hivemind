@@ -35,8 +35,8 @@ export default function ForgotPasswordPage() {
           Check your email
         </h1>
         <p className="text-muted mt-2" role="status">
-          If <span className="text-ink font-medium">{sentTo}</span> has a Hivemind account, a link to
-          reset the password is on its way. It works once, for 30 minutes.
+          If <span className="text-ink font-medium">{sentTo}</span> has a Hivemind account, a link
+          to reset the password is on its way. It works once, for 30 minutes.
         </p>
         <p className="text-muted mt-8">
           <Link

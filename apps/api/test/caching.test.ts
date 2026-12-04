@@ -1,4 +1,9 @@
-import { memoryKeyValueCache, memoryVectorIndex, sparseVector, withSearchCache } from "@hivemind/ai";
+import {
+  memoryKeyValueCache,
+  memoryVectorIndex,
+  sparseVector,
+  withSearchCache,
+} from "@hivemind/ai";
 import { startMockGateway, type MockGateway } from "@hivemind/ai/testing";
 import type { ChatEvent } from "@hivemind/contracts";
 import {

@@ -4,7 +4,7 @@ export * from "./chat-model";
 export * from "./embeddings";
 export * from "./env";
 export * from "./errors";
-export * from "./media";
+export * from "./transcription";
 export * from "./moderation";
 export * from "./registry";
 export * from "./spend";

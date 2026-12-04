@@ -15,7 +15,9 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   const text = codes.join("\n");
   const download = () => {
     const url = URL.createObjectURL(
-      new Blob([`Hivemind recovery codes\n\n${text}\n`], { type: "text/plain" }),
+      new Blob([`Hivemind recovery codes\n\n${text}\n`], {
+        type: "text/plain",
+      }),
     );
     const link = Object.assign(document.createElement("a"), {
       href: url,
@@ -135,7 +137,10 @@ function DisableDialog({ hasPassword, onClose }: { hasPassword: boolean; onClose
   async function submit(event: FormEvent) {
     event.preventDefault();
     try {
-      await disable.mutateAsync({ password: hasPassword ? password : undefined, code });
+      await disable.mutateAsync({
+        password: hasPassword ? password : undefined,
+        code,
+      });
       onClose();
     } catch {
       // Shown below from the mutation's error.

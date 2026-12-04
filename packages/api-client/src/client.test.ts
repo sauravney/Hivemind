@@ -27,7 +27,13 @@ function authResponse(accessToken: string): AuthResponse {
 }
 
 function reply(config: InternalAxiosRequestConfig, status: number, data: unknown) {
-  const response = { data, status, statusText: String(status), headers: {}, config };
+  const response = {
+    data,
+    status,
+    statusText: String(status),
+    headers: {},
+    config,
+  };
   if (status >= 400) {
     throw new AxiosError(
       `Request failed with status ${status}`,
@@ -40,7 +46,9 @@ function reply(config: InternalAxiosRequestConfig, status: number, data: unknown
   return response;
 }
 
-const apiError = (code: string, message = code) => ({ error: { code, message } });
+const apiError = (code: string, message = code) => ({
+  error: { code, message },
+});
 
 type Handler = (
   config: InternalAxiosRequestConfig,
@@ -51,7 +59,10 @@ function fakeServer(routes: Record<string, Handler>) {
   const calls: { route: string; authorization: string | undefined }[] = [];
   const adapter: AxiosAdapter = async (config) => {
     const route = `${config.method?.toUpperCase()} ${config.url}`;
-    calls.push({ route, authorization: config.headers.get("Authorization")?.toString() });
+    calls.push({
+      route,
+      authorization: config.headers.get("Authorization")?.toString(),
+    });
     const handler = routes[route];
     if (!handler) return reply(config, 404, apiError("not_found"));
     return handler(config);
@@ -76,7 +87,13 @@ function setup(routes: Record<string, Handler>, initialToken = "expired-token") 
     rotationRetryDelayMs: 1,
     adapter: server.adapter,
   });
-  return { ...client, ...server, onSessionRefreshed, onSessionExpired, getToken: () => token };
+  return {
+    ...client,
+    ...server,
+    onSessionRefreshed,
+    onSessionExpired,
+    getToken: () => token,
+  };
 }
 
 /** Protected route that only accepts the given token. */
@@ -168,7 +185,9 @@ describe("createApiClient", () => {
       },
     });
 
-    await expect(http.get("/users/me")).resolves.toMatchObject({ data: { ok: true } });
+    await expect(http.get("/users/me")).resolves.toMatchObject({
+      data: { ok: true },
+    });
     expect(attempts).toBe(2);
   });
 
@@ -210,7 +229,11 @@ describe("createApiClient", () => {
     const error = (await http
       .post("/auth/signup", {})
       .catch((caught: unknown) => caught)) as ApiClientError;
-    expect(error).toMatchObject({ status: 400, code: "validation_error", requestId: "req-1" });
+    expect(error).toMatchObject({
+      status: 400,
+      code: "validation_error",
+      requestId: "req-1",
+    });
     expect(error.fieldIssues).toEqual([{ path: "email", message: "Enter a valid email address" }]);
   });
 });

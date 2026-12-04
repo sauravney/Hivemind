@@ -29,12 +29,12 @@ aws s3 cp "s3://$BACKUP_BUCKET/$KEY" "$WORK/backup.dump" --region "$AWS_REGION" 
 compose exec -T postgres pg_restore --list <"$WORK/backup.dump" >/dev/null
 
 echo "Stopping the apps"
-compose stop api worker mcp-server
+compose stop api worker
 
 echo "Restoring"
 compose exec -T postgres pg_restore --username hivemind --dbname hivemind --clean --if-exists --no-owner \
   <"$WORK/backup.dump"
 
 echo "Starting the apps"
-compose up --detach --wait --wait-timeout 180 api worker mcp-server
+compose up --detach --wait --wait-timeout 180 api worker
 echo "Restore complete"

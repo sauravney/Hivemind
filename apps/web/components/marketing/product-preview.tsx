@@ -5,10 +5,22 @@ import { ArrowUp, Check, FileText, MessageSquare, Mic, Paperclip, PhoneOff } fro
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 
 const SCENES = [
-  { id: "ask", label: "Ask", about: "A question answered from the team's documents, with sources" },
-  { id: "act", label: "Act", about: "A task Hivemind worked through, waiting for approval" },
+  {
+    id: "ask",
+    label: "Ask",
+    about: "A question answered from the team's documents, with sources",
+  },
+  {
+    id: "act",
+    label: "Act",
+    about: "A task Hivemind worked through, waiting for approval",
+  },
   { id: "talk", label: "Talk", about: "A voice conversation with Hivemind" },
-  { id: "make", label: "Make", about: "A working calculator Hivemind built beside the chat" },
+  {
+    id: "make",
+    label: "Make",
+    about: "A working calculator Hivemind built beside the chat",
+  },
 ] as const;
 
 type SceneId = (typeof SCENES)[number]["id"];

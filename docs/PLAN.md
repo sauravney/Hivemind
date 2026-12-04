@@ -64,7 +64,7 @@ Remove everything outside the product, keep everything above.
 - **Worker:** remove video and media jobs; keep document ingestion and memory jobs.
 - **Contracts and api-client:** remove schemas, endpoints, and hooks for the deleted modules.
 - **Web:** remove gallery, voice, artifacts, app runtime, billing and plan, access tokens, 2FA, phone and social sign-in, the pricing page. Keep the design, layout, and the other marketing pages (their wording is updated in Phase 8).
-- **Database:** remove the deleted tables from the Drizzle schema and generate one migration that drops them.
+- **Database:** unused tables stay for now. Dropping them means rewriting the `app.run_maintenance` and `app.reset_unverified_account` SQL functions, which needs a real Postgres to test, so it moves to Phase 2.
 - **Infra:** remove LiveKit, Neo4j, and the admin, voice, and MCP services from Docker Compose, Caddy, deploy and build scripts, CI smoke test, and env examples.
 - **Docs:** update README and ARCHITECTURE to the new scope.
 
@@ -72,6 +72,7 @@ Remove everything outside the product, keep everything above.
 
 ## Phase 2: Org chart and employees
 
+- **Database cleanup (from Phase 1):** drop the billing, voice, media, OAuth server, access token, social and phone sign-in tables, and update the two SQL functions that reference them; test against Postgres.
 - **Database:** `employees` table: workspace, name, title, department, manager (self-reference), persona, model, allowed tools, playbook skill, avatar colour, active flag. Row-level security like every other table.
 - **Seed:** creating a company adds the default org (see Decisions) with written personas and playbooks for each role.
 - **API:** `employees` module: list, get, create ("hire"), update, deactivate ("let go"), move under another manager. Prevent cycles in the hierarchy.
@@ -139,14 +140,14 @@ Remove everything outside the product, keep everything above.
 
 ## Progress
 
-| Phase | Name                      | Status      |
-| ----- | ------------------------- | ----------- |
-| 0     | Baseline                  | Not started |
-| 1     | Strip down                | Not started |
-| 2     | Org chart and employees   | Not started |
-| 3     | Slack-style conversations | Not started |
-| 4     | Tickets and docs          | Not started |
-| 5     | Delegation and discussion | Not started |
-| 6     | Background work           | Not started |
-| 7     | Real tools and quality    | Not started |
-| 8     | Release                   | Not started |
+| Phase | Name                      | Status                                                         |
+| ----- | ------------------------- | -------------------------------------------------------------- |
+| 0     | Baseline                  | Done                                                           |
+| 1     | Strip down                | Done (unused database tables are dropped in Phase 2's cleanup) |
+| 2     | Org chart and employees   | Not started                                                    |
+| 3     | Slack-style conversations | Not started                                                    |
+| 4     | Tickets and docs          | Not started                                                    |
+| 5     | Delegation and discussion | Not started                                                    |
+| 6     | Background work           | Not started                                                    |
+| 7     | Real tools and quality    | Not started                                                    |
+| 8     | Release                   | Not started                                                    |

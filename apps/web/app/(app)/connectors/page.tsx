@@ -100,7 +100,11 @@ function ToolSettings({
                 onChange={(event) =>
                   update.mutate({
                     connectionId: connection.id,
-                    input: { toolPolicies: { [tool.name]: event.target.value as ToolPolicyName } },
+                    input: {
+                      toolPolicies: {
+                        [tool.name]: event.target.value as ToolPolicyName,
+                      },
+                    },
                   })
                 }
                 className="border-line bg-surface focus:border-accent focus:outline-accent/25 h-10 rounded-lg border px-2 text-sm focus:outline-2"
@@ -385,7 +389,9 @@ export default function ConnectorsPage() {
                 variant="danger"
                 loading={remove.isPending}
                 onClick={() =>
-                  remove.mutate(disconnecting.id, { onSuccess: () => setDisconnecting(undefined) })
+                  remove.mutate(disconnecting.id, {
+                    onSuccess: () => setDisconnecting(undefined),
+                  })
                 }
               >
                 Disconnect

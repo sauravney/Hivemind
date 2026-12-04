@@ -33,7 +33,11 @@ export function SkillEditor({
   } = useForm<CreateSkillRequest>({
     resolver: zodResolver(createSkillRequestSchema),
     defaultValues: skill
-      ? { title: skill.title, description: skill.description, instructions: skill.instructions }
+      ? {
+          title: skill.title,
+          description: skill.description,
+          instructions: skill.instructions,
+        }
       : { title: "", description: "", instructions: "" },
   });
 

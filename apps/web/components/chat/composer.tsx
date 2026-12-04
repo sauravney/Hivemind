@@ -1,10 +1,10 @@
 "use client";
 
 import { ApiClientError } from "@hivemind/api-client";
-import { useApi, useSkills, useVoiceStatus } from "@hivemind/api-client/react";
+import { useApi, useSkills } from "@hivemind/api-client/react";
 import { MAX_ATTACHMENTS_PER_MESSAGE, type Attachment } from "@hivemind/contracts";
 import { cn } from "@hivemind/ui";
-import { ArrowUp, AudioLines, Paperclip, Sparkles, Square, Users, X } from "lucide-react";
+import { ArrowUp, Paperclip, Sparkles, Square, Users, X } from "lucide-react";
 import {
   useEffect,
   useId,
@@ -15,14 +15,11 @@ import {
   type KeyboardEvent,
 } from "react";
 import type { SendResult } from "@/hooks/use-send-message";
-import { MediaImage } from "@/components/media/media-image";
 import { chatErrorMessage } from "@/lib/chat-errors";
 import { useDocumentScope } from "@/lib/document-scope-store";
-import { useImageReference } from "@/lib/image-reference-store";
 import { suggestMode } from "@/lib/mode-suggestion";
 import { useSkillPick } from "@/lib/skill-pick-store";
 import { AttachmentChip } from "./attachment-chip";
-import { DictationButton } from "./dictation-button";
 import { useChatPreferences } from "@/lib/chat-preferences";
 import { KnowledgePicker } from "./knowledge-picker";
 import { ModePicker } from "./mode-picker";
@@ -50,7 +47,6 @@ export function Composer({
   onModelChange,
   onSend,
   onStop,
-  onVoice,
   streaming = false,
   placeholder = "Message Hivemind",
   autoFocus = false,
@@ -61,8 +57,6 @@ export function Composer({
   onModelChange: (modelId: string) => void;
   onSend: (content: string, attachments: Attachment[]) => Promise<SendResult>;
   onStop?: () => void;
-  /** Starts a voice conversation; offered in place of Send while nothing is typed. */
-  onVoice?: (() => void) | undefined;
   streaming?: boolean;
   placeholder?: string;
   autoFocus?: boolean;
@@ -79,7 +73,6 @@ export function Composer({
   const knowledge = useChatPreferences((state) => state.knowledge);
   const setKnowledge = useChatPreferences((state) => state.setKnowledge);
   const mode = useChatPreferences((state) => state.mode);
-  const voiceStatus = useVoiceStatus(workspaceId);
   const setMode = useChatPreferences((state) => state.setMode);
   const scope = useDocumentScope();
   const scoped = scope.for(workspaceId);
@@ -101,8 +94,6 @@ export function Composer({
   }, [skills.data, slash]);
   const menuOpen = skillOptions.length > 0;
   const suggestion = mode === "auto" && !dismissedSuggestion ? suggestMode(text) : null;
-  const imageId = useImageReference((state) => state.imageId);
-  const clearImage = useImageReference((state) => state.clear);
 
   // Grow with the text, up to a limit, then scroll.
   useEffect(() => {
@@ -169,17 +160,14 @@ export function Composer({
     if (!canSend) return;
     const content = text.trim();
     const sentFiles = files;
-    const sentImage = imageId;
     const sentSkill = picked;
     setError(undefined);
     setText("");
     setFiles([]);
-    clearImage();
     setDismissedSuggestion(false);
     // The send reads the picked skill as it starts; clear it once it has.
     const sending = onSend(
-      // The image being edited goes with the message, for the model to find.
-      sentImage ? `[image:${sentImage}] ${content}` : content,
+      content,
       ready.map((file) => file.attachment),
     );
     clearSkill();
@@ -188,7 +176,6 @@ export function Composer({
       // Put the message back so nothing the user typed is lost.
       setText(content);
       setFiles(sentFiles);
-      if (sentImage) useImageReference.getState().set(sentImage);
       if (sentSkill) useSkillPick.getState().set(sentSkill);
       if (result.error) setError(chatErrorMessage(result.error.code, result.error.message));
       textarea.current?.focus();
@@ -272,27 +259,6 @@ export function Composer({
                 <X className="size-3.5" aria-hidden="true" />
               </button>
             </span>
-          </div>
-        ) : null}
-        {imageId ? (
-          <div className="flex items-center gap-2.5 p-1.5 pb-2">
-            <MediaImage
-              workspaceId={workspaceId}
-              mediaId={imageId}
-              alt="The image to edit"
-              className="border-line size-12 shrink-0 rounded-lg border"
-            />
-            <p className="text-muted min-w-0 flex-1 text-sm">
-              Editing this image. Describe the change.
-            </p>
-            <button
-              type="button"
-              aria-label="Don't edit this image"
-              onClick={clearImage}
-              className="text-muted hover:text-ink hover:bg-ink/6 focus-visible:outline-accent inline-flex size-8 items-center justify-center rounded-md focus-visible:outline-2"
-            >
-              <X className="size-4" aria-hidden="true" />
-            </button>
           </div>
         ) : null}
         {files.length > 0 ? (
@@ -422,44 +388,22 @@ export function Composer({
           >
             <Paperclip className="size-5" aria-hidden="true" />
           </button>
-          {voiceStatus.data?.dictation ? (
-            <DictationButton
-              workspaceId={workspaceId}
-              onError={setError}
-              onText={(spoken) => {
-                setError(undefined);
-                setText((current) => (current.trim() ? `${current.trimEnd()} ${spoken}` : spoken));
-                textarea.current?.focus();
-              }}
-            />
-          ) : null}
           <KnowledgePicker workspaceId={workspaceId} value={knowledge} onChange={setKnowledge} />
           <ModePicker value={mode} onChange={setMode} />
           <div className="ml-auto flex items-center gap-1.5">
             <ModelPicker value={modelId} onChange={onModelChange} />
-            {onVoice && !streaming && text.trim().length === 0 && files.length === 0 ? (
-              <button
-                type="button"
-                onClick={onVoice}
-                aria-label="Start voice conversation"
-                className="bg-accent text-accent-ink hover:bg-accent-strong focus-visible:outline-accent flex size-10 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
-                <AudioLines className="size-5" aria-hidden="true" />
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={!streaming && !canSend}
-                aria-label={streaming ? "Stop response" : "Send message"}
-                className="bg-accent text-accent-ink hover:bg-accent-strong focus-visible:outline-accent flex size-10 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40"
-              >
-                {streaming ? (
-                  <Square className="size-4 fill-current" aria-hidden="true" />
-                ) : (
-                  <ArrowUp className="size-5" aria-hidden="true" />
-                )}
-              </button>
-            )}
+            <button
+              type="submit"
+              disabled={!streaming && !canSend}
+              aria-label={streaming ? "Stop response" : "Send message"}
+              className="bg-accent text-accent-ink hover:bg-accent-strong focus-visible:outline-accent flex size-10 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40"
+            >
+              {streaming ? (
+                <Square className="size-4 fill-current" aria-hidden="true" />
+              ) : (
+                <ArrowUp className="size-5" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
       </div>

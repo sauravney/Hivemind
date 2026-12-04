@@ -35,12 +35,21 @@ export function createDocumentStore(db: Database) {
     async finish(
       userId: string,
       documentId: string,
-      values: { pageCount: number | null; chunkCount: number; characterCount: number },
+      values: {
+        pageCount: number | null;
+        chunkCount: number;
+        characterCount: number;
+      },
     ): Promise<boolean> {
       return withUserContext(db, userId, async (tx) => {
         const rows = await tx
           .update(documents)
-          .set({ status: "ready", errorCode: null, processedAt: new Date(), ...values })
+          .set({
+            status: "ready",
+            errorCode: null,
+            processedAt: new Date(),
+            ...values,
+          })
           .where(eq(documents.id, documentId))
           .returning({ id: documents.id });
         return rows.length > 0;

@@ -1,26 +1,28 @@
 # Hivemind
 
-[![CI](https://github.com/chaudhary-rishabh/tessel/actions/workflows/ci.yml/badge.svg)](https://github.com/chaudhary-rishabh/tessel/actions/workflows/ci.yml)
+Run a company of AI employees. Hivemind is becoming a Slack-like workspace where AI employees sit in an org chart, talk with you in channels and DMs, discuss with each other, create and work through tickets, and write docs. Anything risky waits for your approval.
 
-An AI workspace for teams. Hivemind lets a team chat with AI over its own documents, run agents that use tools and ask before risky actions, and connect outside apps through MCP, all in one place.
-
-> **Status:** In active development. Phase 1 is being built in 20 steps; see the [roadmap](docs/ROADMAP.md).
+> **Status:** being rebuilt from an AI team workspace into the AI company product, in 8 phases. Phase 1 (strip down to what the product needs) is done; see the [plan](docs/PLAN.md).
 
 ## Screenshots
 
-| Log in                                                            | Workspace (desktop)                                                             | Navigation (phone)                                                 |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Log in                                                              | Workspace (desktop)                                                             | Navigation (phone)                                                 |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | ![Login page with the Hivemind tile pattern](docs/images/login.png) | ![A streamed chat reply with Markdown, a table, and code](docs/images/chat.png) | ![Navigation drawer on a phone](docs/images/mobile-navigation.png) |
 
-## What it will do
+## What it does today
 
 - **Chat** with streaming answers and a model picker across providers, with every model call capped, moderated, and recorded in a usage ledger.
-- **Answer from your documents**: uploads go straight to S3, a worker indexes them, a router decides when a question needs them, and hybrid search plus reranking finds the passages. Answers cite them inline, and each citation opens the passage and its document. A knowledge graph of the people, teams, and projects in your documents answers relationship questions.
-- **Use tools and ask first**: the assistant searches documents, calculates, and creates or deletes documents through a ReAct loop. Anything that changes the workspace waits for Allow or Decline, and a pending question survives reloads and restarts.
-- **Pick how it works**: answer straight away, plan and work through steps, draft and review, or hand parts of the task to a team of specialists. Every stage shows live, and approvals work in every mode.
-- **Use skills**: built-in and team-written instructions for repeat work (meeting notes, release notes, decision memos) that the agent loads when a request matches.
-- **Connect your apps through MCP**: GitHub, Notion, Linear, or any remote MCP server, signed in with OAuth or a token, with per-tool approval choices. Hivemind is also an MCP server: outside clients like Claude Desktop or Cursor can search and read a workspace's documents with a personal access token.
-- **Remember context**: long chats are summarized, lasting facts about you carry across chats, and Hivemind can search your past conversations. You can see, edit, and switch off all of it.
+- **Answer from your documents**: uploads go straight to S3, a worker indexes them, and hybrid search plus reranking finds the passages. Answers cite them inline.
+- **Use tools and ask first**: the assistant searches documents, calculates, and creates or deletes documents. Anything that changes the workspace waits for Allow or Decline, and a pending question survives reloads and restarts.
+- **Work as a team**: answer straight away, plan and work through steps, draft and review, or hand parts of the task to a team of specialists, including advisors that only think and give no tool calls.
+- **Use skills**: built-in and team-written instructions for repeat work that the agent loads when a request matches.
+- **Connect your apps through MCP**: GitHub, Notion, Linear, or any remote MCP server, with per-tool approval choices.
+- **Remember context**: long chats are summarized, lasting facts carry across chats, and past conversations are searchable.
+
+## Coming next
+
+Org chart and AI employees, Slack-style channels and threads, tickets and docs, delegation down the org chart, and employees that keep working in the background. The order and details are in [docs/PLAN.md](docs/PLAN.md).
 
 ## Architecture
 
@@ -30,13 +32,11 @@ flowchart TB
   web -- "presigned upload" --> s3["S3 + SQS"]
   s3 -- "upload event" --> worker["Worker<br/>BullMQ"]
   api -- "jobs" --> worker
-  clients["Outside MCP clients"] -- "MCP over HTTP" --> mcp["MCP server"]
-  mcp --> api
   api --> shared
   worker --> shared
   subgraph shared["Shared services"]
     gateway["Vercel AI Gateway"]
-    data["Postgres · Qdrant · Neo4j · Redis"]
+    data["Postgres · Qdrant · Redis"]
     apps["Connected apps"]
   end
 ```
@@ -51,7 +51,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Key choices and why: [d
 | Frontend       | Next.js, React, Tailwind CSS, TanStack Query, Zustand           |
 | Backend        | Express 5, Zod, Drizzle ORM                                     |
 | AI             | LangChain, LangGraph, Vercel AI Gateway, AI SDK                 |
-| Data           | PostgreSQL, Qdrant, Neo4j, Redis (cache and queue), S3          |
+| Data           | PostgreSQL, Qdrant, Redis (cache and queue), S3                 |
 | Jobs           | BullMQ, SQS                                                     |
 | Quality        | Vitest, Supertest, Playwright, ESLint, Prettier, GitHub Actions |
 | Infrastructure | Docker, Amazon ECR, EC2                                         |
@@ -63,7 +63,6 @@ apps/
   web/          Next.js user app
   api/          Express 5 API
   worker/       Background jobs and upload events
-  mcp-server/   MCP server for outside clients
 packages/
   config/       tsconfig presets, env loading and validation
   logger/       Structured logging with secret redaction
@@ -73,14 +72,13 @@ packages/
   ai/           Model gateway, registry, spend caps, moderation, ledger, RAG, agents, skills
   storage/      S3 files, SQS upload events, object key layout
   memory/       Summary, long-term, and episodic memory, and the memory job
-  graph/        Knowledge graph: Neo4j store, entity and relationship extraction
-  mcp/          MCP client for connectors (OAuth, encrypted credentials, URL guard) and Hivemind's MCP server
+  mcp/          MCP client for connectors (OAuth, encrypted credentials, URL guard)
   api-client/   axios client with token refresh, typed endpoints, query hooks
   ui/           Shared React components and the Hivemind mark
 infra/docker/   Dockerfiles and local data services
 infra/deploy/   Production Compose stack, Caddy, deploy script
 infra/aws/      AWS setup guide, IAM policies, EC2 bootstrap
-docs/           Architecture, decisions, roadmap, backlog
+docs/           Plan, architecture, decisions, roadmap, backlog
 ```
 
 ## Getting started
@@ -90,9 +88,9 @@ docs/           Architecture, decisions, roadmap, backlog
 ```bash
 pnpm install
 cp .env.example .env
-pnpm infra:up        # Postgres, Redis x2, Qdrant, Neo4j, S3 and SQS emulators
+pnpm infra:up        # Postgres, Redis x2, Qdrant, S3 and SQS emulators
 pnpm db:migrate      # apply migrations and set up the app database role
-pnpm dev             # web :3000, admin :3001, api :4000, mcp-server :4100, worker
+pnpm dev             # web :3000, api :4000, worker
 ```
 
 AI features need an [AI Gateway](https://vercel.com/ai-gateway) key in `AI_GATEWAY_API_KEY`. To work offline, run the mock gateway and point the API at it:

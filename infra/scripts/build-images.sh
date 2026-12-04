@@ -8,8 +8,6 @@
 #
 # Environment:
 #   PUBLIC_API_URL  API URL baked into the web app (default http://localhost:4000)
-#   PUBLIC_MCP_URL  MCP server URL shown in the web app (default http://localhost:4100/mcp)
-#   PUBLIC_WEB_URL  the web app's URL, linked from the admin app (default http://localhost:3000)
 #   PLATFORM        target platform (default linux/amd64; use linux/arm64 for Graviton)
 #   BUILD_CACHE     set to "gha" to use the GitHub Actions build cache
 #   BUILD_WEB       set to "false" to skip the web app image (when it runs on Vercel)
@@ -19,8 +17,6 @@ REGISTRY=${1:?usage: build-images.sh <registry> <tag> [load|push]}
 TAG=${2:?usage: build-images.sh <registry> <tag> [load|push]}
 MODE=${3:-load}
 PUBLIC_API_URL=${PUBLIC_API_URL:-http://localhost:4000}
-PUBLIC_MCP_URL=${PUBLIC_MCP_URL:-http://localhost:4100/mcp}
-PUBLIC_WEB_URL=${PUBLIC_WEB_URL:-http://localhost:3000}
 PLATFORM=${PLATFORM:-linux/amd64}
 
 if [[ "$MODE" != "load" && "$MODE" != "push" ]]; then
@@ -57,21 +53,11 @@ node_service() {
 node_service api @hivemind/api dist/server.mjs
 # The worker turns uploaded recordings into small speech audio with ffmpeg before transcribing.
 node_service worker @hivemind/worker dist/worker.mjs --build-arg SYSTEM_PACKAGES=ffmpeg
-node_service mcp-server @hivemind/mcp-server dist/server.mjs
 node_service migrate @hivemind/db dist/migrate.mjs
-# The voice agent's native audio libraries (WebRTC, on-device turn detection) need glibc.
-node_service voice @hivemind/voice "dist/main.mjs start" \
-  --build-arg NODE_IMAGE=node:24-bookworm-slim
 if [[ "${BUILD_WEB:-true}" != "false" ]]; then
   build web infra/docker/web.Dockerfile \
     --build-arg APP=web \
-    --build-arg "NEXT_PUBLIC_API_URL=$PUBLIC_API_URL" \
-    --build-arg "NEXT_PUBLIC_MCP_URL=$PUBLIC_MCP_URL"
+    --build-arg "NEXT_PUBLIC_API_URL=$PUBLIC_API_URL"
 fi
-build admin infra/docker/web.Dockerfile \
-  --build-arg APP=admin \
-  --build-arg PORT=3001 \
-  --build-arg "NEXT_PUBLIC_API_URL=$PUBLIC_API_URL" \
-  --build-arg "NEXT_PUBLIC_WEB_URL=$PUBLIC_WEB_URL"
 
 echo "==> Built images with tag $TAG"

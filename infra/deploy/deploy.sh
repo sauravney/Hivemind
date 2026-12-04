@@ -24,17 +24,12 @@ set +a
 SSM_PATH=${SSM_PATH:-/hivemind/prod}
 export COMPOSE_PROFILES=${COMPOSE_PROFILES:-edge,data}
 if [[ ",$COMPOSE_PROFILES," == *",edge,"* ]]; then
-  for name in WEB_DOMAIN API_DOMAIN MCP_DOMAIN ADMIN_DOMAIN ACME_EMAIL; do
+  for name in WEB_DOMAIN API_DOMAIN ACME_EMAIL; do
     if [[ -z "${!name:-}" ]]; then
       echo "$name must be set in deploy.env when the edge profile is on" >&2
       exit 1
     fi
   done
-fi
-
-if [[ ",$COMPOSE_PROFILES," == *",voice,"* && ",$COMPOSE_PROFILES," == *",edge,"* && -z "${RTC_DOMAIN:-}" ]]; then
-  echo "RTC_DOMAIN must be set in deploy.env when the voice and edge profiles are on" >&2
-  exit 1
 fi
 
 # Caddy serves the web app's domain only when the web app runs on this host.
@@ -47,17 +42,6 @@ if [[ ",$COMPOSE_PROFILES," == *",web,"* ]]; then
 {$WEB_DOMAIN} {
 	import common
 	reverse_proxy web:3000
-}
-CADDY
-fi
-# Likewise LiveKit's signalling domain, only with the voice profile on.
-rm -f caddy-sites/rtc.caddy
-if [[ ",$COMPOSE_PROFILES," == *",voice,"* ]]; then
-  cat >caddy-sites/rtc.caddy <<'CADDY'
-{$RTC_DOMAIN} {
-	header -Server
-	# A WebSocket per call; audio itself goes straight to LiveKit over UDP or TCP.
-	reverse_proxy livekit:7880
 }
 CADDY
 fi
@@ -113,16 +97,6 @@ fi
 mv .env.next .env
 # Database containers get only their own secret, not every app variable.
 grep -E '^POSTGRES_PASSWORD=' .env >postgres.env || true
-grep -E '^NEO4J_AUTH=' .env >neo4j.env || true
-# LiveKit reads its key pair as LIVEKIT_KEYS="<key>: <secret>".
-livekit_key=$(sed -n 's/^LIVEKIT_API_KEY=//p' .env)
-livekit_secret=$(sed -n 's/^LIVEKIT_API_SECRET=//p' .env)
-if [[ -n "$livekit_key" && -n "$livekit_secret" ]]; then
-  printf 'LIVEKIT_KEYS=%s: %s\n' "$livekit_key" "$livekit_secret" >livekit.env
-elif [[ ",$COMPOSE_PROFILES," == *",voice,"* ]]; then
-  echo "LIVEKIT_API_KEY and LIVEKIT_API_SECRET must be in $SSM_PATH for the voice profile" >&2
-  exit 1
-fi
 
 log "Logging in to ECR"
 aws ecr get-login-password --region "$AWS_REGION" |
@@ -133,7 +107,7 @@ PREVIOUS=$(cat .deployed-tag 2>/dev/null || true)
 log "Pulling images for $TAG"
 compose "$TAG" --profile tools pull --quiet
 
-DATA_SERVICES=$(compose "$TAG" config --services | grep -E '^(postgres|redis-cache|redis-queue|qdrant|neo4j)$' || true)
+DATA_SERVICES=$(compose "$TAG" config --services | grep -E '^(postgres|redis-cache|redis-queue|qdrant)$' || true)
 if [[ -n "$DATA_SERVICES" ]]; then
   log "Starting data services"
   # shellcheck disable=SC2086

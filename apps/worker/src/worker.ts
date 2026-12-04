@@ -9,17 +9,14 @@ import {
   withSearchCache,
   createSpendGuard,
   createTranscriber,
-  createVideoGenerator,
   redisSpendStore,
   spendLimitsFromEnv,
 } from "@hivemind/ai";
 import { loadEnvFiles, parseEnv } from "@hivemind/config/env";
 import { createDatabase, createUsageLedger, loadModelConfig, runMaintenance } from "@hivemind/db";
-import { graphStoreFromEnv } from "@hivemind/graph";
 import { createLogger } from "@hivemind/logger";
 import { createMemoryStore, createQdrantEpisodeIndex, processThreadMemory } from "@hivemind/memory";
 import {
-  createMediaQueue,
   createQueueConnection,
   jobSchemas,
   MAINTENANCE_SCHEDULE,
@@ -33,7 +30,6 @@ import { startHealthServer } from "./health";
 import { startUploadConsumer } from "./ingest/consumer";
 import { ingestDocument } from "./ingest/ingest";
 import { createDocumentStore } from "./ingest/store";
-import { createVideoStore, processVideoJob } from "./media/video";
 import { processSystemJob } from "./processors/system";
 
 const SERVICE = "worker";
@@ -62,7 +58,7 @@ const spend = createSpendGuard({
 });
 // Shares the API's cache: re-indexing bumps the workspace's search version there.
 const cache = redisKeyValueCache(redisCache, { prefix: "hivemind:" });
-// Models come from the admin app's saved registry when there is one, else models.json.
+// Models come from the saved registry when there is one, else models.json.
 const registry = createLiveModelRegistry(readModelsConfig(env.AI_MODELS_FILE));
 await syncLiveRegistry({
   registry,
@@ -96,15 +92,12 @@ if (env.STORAGE_AUTO_CREATE) {
     .catch((error: unknown) => logger.error({ err: error }, "Could not create the upload queue"));
 }
 
-// Graph RAG: entities and relationships go to Neo4j while documents are indexed.
-const graph = env.GRAPH_EXTRACTION ? graphStoreFromEnv(env) : undefined;
-await graph
-  ?.ensureSchema()
-  .catch((error: unknown) => logger.error({ err: error }, "Could not prepare the knowledge graph"));
-
 const systemWorker = new Worker(
   QUEUE_NAMES.system,
-  (job) => processSystemJob(job, logger, { maintenance: () => runMaintenance(database.db) }),
+  (job) =>
+    processSystemJob(job, logger, {
+      maintenance: () => runMaintenance(database.db),
+    }),
   { connection, concurrency: env.WORKER_CONCURRENCY },
 );
 // One schedule however many workers run: the scheduler is keyed by name.
@@ -137,11 +130,9 @@ const documentsWorker = new Worker(
       throw new UnrecoverableError(`Invalid ingest payload: ${parsed.error.message}`);
     const isLastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
     return ingestDocument(
-      { store, objects, index, ai, logger, graph, transcriber, ocrModel },
+      { store, objects, index, ai, logger, transcriber, ocrModel },
       parsed.data,
-      {
-        isLastAttempt,
-      },
+      { isLastAttempt },
     );
   },
   // Long documents take a while to embed; keep the job's lock alive meanwhile.
@@ -158,32 +149,6 @@ const memoryWorker = new Worker(
   },
   { connection, concurrency: env.MEMORY_CONCURRENCY },
 );
-// Videos: each job checks one video and queues itself again until it's done.
-const mediaQueue = createMediaQueue(connection);
-const videoStore = createVideoStore(database.db);
-const videos = createVideoGenerator(env);
-const mediaWorker = new Worker(
-  QUEUE_NAMES.media,
-  async (job) => {
-    const parsed = jobSchemas.media.video.safeParse(job.data);
-    if (!parsed.success)
-      throw new UnrecoverableError(`Invalid video payload: ${parsed.error.message}`);
-    return processVideoJob(
-      {
-        store: videoStore,
-        objects,
-        videos,
-        ai,
-        queue: mediaQueue,
-        logger,
-        pollMs: env.VIDEO_POLL_MS,
-      },
-      parsed.data,
-    );
-  },
-  // Saving a finished video downloads it; give that time.
-  { connection, concurrency: env.WORKER_CONCURRENCY, lockDuration: 180_000 },
-);
 const documentsQueue = new Queue(QUEUE_NAMES.documents, { connection });
 const consumer = startUploadConsumer({
   uploads,
@@ -196,7 +161,6 @@ for (const [name, worker] of [
   [QUEUE_NAMES.system, systemWorker],
   [QUEUE_NAMES.documents, documentsWorker],
   [QUEUE_NAMES.memory, memoryWorker],
-  [QUEUE_NAMES.media, mediaWorker],
 ] as const) {
   worker.on("ready", () => logger.info({ queue: name }, "Worker ready"));
   worker.on("failed", (job, error) =>
@@ -210,7 +174,6 @@ const healthServer = startHealthServer(env.WORKER_HEALTH_PORT, {
     systemWorker.isRunning() &&
     documentsWorker.isRunning() &&
     memoryWorker.isRunning() &&
-    mediaWorker.isRunning() &&
     consumer.isHealthy(),
   isConnected: () => connection.status === "ready",
 });
@@ -229,19 +192,9 @@ async function shutdown(signal: string): Promise<void> {
 
   healthServer.close();
   await consumer.stop();
-  await Promise.all([
-    systemWorker.close(),
-    documentsWorker.close(),
-    memoryWorker.close(),
-    mediaWorker.close(),
-  ]);
-  await Promise.all([documentsQueue.close(), systemQueue.close(), mediaQueue.close()]);
-  await Promise.allSettled([
-    connection.quit(),
-    redisCache.quit(),
-    database.close(),
-    graph?.close(),
-  ]);
+  await Promise.all([systemWorker.close(), documentsWorker.close(), memoryWorker.close()]);
+  await Promise.all([documentsQueue.close(), systemQueue.close()]);
+  await Promise.allSettled([connection.quit(), redisCache.quit(), database.close()]);
   logger.info("Shutdown complete");
   process.exit(0);
 }

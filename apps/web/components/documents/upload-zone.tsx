@@ -110,7 +110,9 @@ export function UploadZone({ workspaceId }: { workspaceId: string }) {
             queryKeys.documents(workspaceId),
             (current = []) => [document, ...current.filter((item) => item.id !== document.id)],
           );
-          void queryClient.invalidateQueries({ queryKey: queryKeys.documents(workspaceId) });
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.documents(workspaceId),
+          });
           setUploads((current) => current.filter((item) => item.id !== id));
         })
         .catch((error: unknown) =>

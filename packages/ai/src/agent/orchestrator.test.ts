@@ -237,6 +237,37 @@ describe("orchestrator", () => {
     expect(result.text).toBe("Answer from 2 reports.");
   });
 
+  it("keeps advisors without tools on the team, and offers them no tools", async () => {
+    const { options, events } = setup();
+    const result = await runOrchestrator(
+      {
+        ...options,
+        workers: [
+          { name: "advisor", title: "Advisor", description: "Gives advice", tools: [] },
+          ...options.workers!,
+        ],
+      },
+      "team",
+      conversation("What should we do first?"),
+    );
+    expect(lastActivity(events).map((item) => [item.title, item.status])).toEqual([
+      ["Advisor: Task for advisor", "done"],
+    ]);
+    const delegate = gateway.requests.find(
+      (request) =>
+        (request.body.tool_choice as { function?: { name?: string } } | undefined)?.function
+          ?.name === "delegate",
+    )!;
+    expect(JSON.stringify(delegate.body)).toContain("advisor");
+    // The advisor's own turn streamed without any tools attached.
+    const workerTurn = gateway.requests.find(
+      (request) =>
+        request.body.stream === true && JSON.stringify(request.body).includes("Task for advisor"),
+    )!;
+    expect(workerTurn.body.tools).toBeUndefined();
+    expect(result.status).toBe("complete");
+  });
+
   it.each<AgentMode>(["plan", "reflect", "team"])(
     "keeps going when %s helper calls return nonsense",
     async (mode) => {

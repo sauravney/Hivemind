@@ -3,20 +3,10 @@
 import type {
   UpdateWorkspacePolicies,
   WorkspacePolicies,
-  GenerateImageRequest,
-  GenerateVideoRequest,
-  MediaItem,
-  MediaListResponse,
-  VoiceList,
-  VoiceOption,
   AssignableRole,
   CreateInvitationRequest,
   Invitation,
   Member,
-  ConnectedApp,
-  Identity,
-  IdentityProvider,
-  PhoneVerifyRequest,
   PublicUser,
   DisableTwoFactorRequest,
   Session,
@@ -25,9 +15,6 @@ import type {
   MemoryResponse,
   TeamMemory,
   UpdateMemorySettingsRequest,
-  AccessToken,
-  CreateAccessTokenRequest,
-  CreateAccessTokenResponse,
   ConnectorConnection,
   ConnectorListResponse,
   CreateConnectionRequest,
@@ -52,7 +39,7 @@ import {
   type QueryClient,
   type UseQueryOptions,
 } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import type { Api } from "../endpoints";
 import type { ApiClientError } from "../errors";
 
@@ -72,48 +59,42 @@ export function useApi(): Api {
 export const queryKeys = {
   me: ["users", "me"] as const,
   sessions: ["auth", "sessions"] as const,
-  signInOptions: ["auth", "options"] as const,
-  connectedApps: ["users", "me", "connected-apps"] as const,
-  billing: (workspaceId: string) => ["workspaces", workspaceId, "billing"] as const,
-  invoices: (workspaceId: string) => ["workspaces", workspaceId, "billing", "invoices"] as const,
   members: (workspaceId: string) => ["workspaces", workspaceId, "members"] as const,
   invitations: (workspaceId: string) => ["workspaces", workspaceId, "invitations"] as const,
   auditLog: (workspaceId: string) => ["workspaces", workspaceId, "audit-log"] as const,
-  identities: ["users", "me", "identities"] as const,
   workspaces: ["workspaces"] as const,
   workspace: (id: string) => ["workspaces", id] as const,
   models: ["models"] as const,
   documents: (workspaceId: string) => ["workspaces", workspaceId, "documents"] as const,
   skills: (workspaceId: string) => ["workspaces", workspaceId, "skills"] as const,
   connectors: (workspaceId: string) => ["workspaces", workspaceId, "connectors"] as const,
-  accessTokens: (workspaceId: string) => ["workspaces", workspaceId, "access-tokens"] as const,
   memory: (workspaceId: string) => ["workspaces", workspaceId, "memory"] as const,
   teamMemory: (workspaceId: string) => ["workspaces", workspaceId, "team-memory"] as const,
-  graph: (workspaceId: string, entity: string) =>
-    ["workspaces", workspaceId, "graph", entity] as const,
   threads: (workspaceId: string) => ["workspaces", workspaceId, "threads"] as const,
   thread: (workspaceId: string, threadId: string) =>
     ["workspaces", workspaceId, "threads", threadId] as const,
   usage: (workspaceId: string, days: number) => ["workspaces", workspaceId, "usage", days] as const,
-  voiceStatus: (workspaceId: string) => ["workspaces", workspaceId, "voice", "status"] as const,
-  voices: (workspaceId: string) => ["workspaces", workspaceId, "voice", "voices"] as const,
   policies: (workspaceId: string) => ["workspaces", workspaceId, "policies"] as const,
-  mediaStatus: (workspaceId: string) => ["workspaces", workspaceId, "media", "status"] as const,
-  media: (workspaceId: string) => ["workspaces", workspaceId, "media", "list"] as const,
-  mediaFile: (workspaceId: string, mediaId: string, variant: "original" | "preview") =>
-    ["workspaces", workspaceId, "media", "file", mediaId, variant] as const,
 };
 
 type QueryOptions<T> = Omit<UseQueryOptions<T, ApiClientError>, "queryKey" | "queryFn">;
 
 export function useMe(options: QueryOptions<Awaited<ReturnType<Api["users"]["me"]>>> = {}) {
   const api = useApi();
-  return useQuery({ queryKey: queryKeys.me, queryFn: api.users.me, ...options });
+  return useQuery({
+    queryKey: queryKeys.me,
+    queryFn: api.users.me,
+    ...options,
+  });
 }
 
 export function useWorkspaces(options: QueryOptions<Workspace[]> = {}) {
   const api = useApi();
-  return useQuery({ queryKey: queryKeys.workspaces, queryFn: api.workspaces.list, ...options });
+  return useQuery({
+    queryKey: queryKeys.workspaces,
+    queryFn: api.workspaces.list,
+    ...options,
+  });
 }
 
 export function useCreateWorkspace() {
@@ -170,55 +151,6 @@ export function useModels(options: QueryOptions<ModelListResponse> = {}) {
     staleTime: 10 * 60_000,
     ...options,
   });
-}
-
-/** Whether voice conversations are offered; the voice button shows only when they are. */
-export function useVoiceStatus(workspaceId: string | undefined) {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.voiceStatus(workspaceId ?? "none"),
-    queryFn: () => api.voice.status(workspaceId!),
-    enabled: Boolean(workspaceId),
-    staleTime: 10 * 60_000,
-  });
-}
-
-/** The voices Hivemind can speak with in this workspace, and the user's choice. */
-export function useVoices(workspaceId: string | undefined) {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.voices(workspaceId ?? "none"),
-    queryFn: () => api.voice.voices(workspaceId!),
-    enabled: Boolean(workspaceId),
-  });
-}
-
-export function useVoiceActions(workspaceId: string) {
-  const api = useApi();
-  const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.voices(workspaceId) });
-  return {
-    select: useMutation<void, ApiClientError, string>({
-      mutationFn: (voiceId) => api.voice.selectVoice(workspaceId, voiceId),
-      onMutate: (voiceId) => {
-        // Show the choice at once; the refresh confirms it.
-        queryClient.setQueryData<VoiceList>(queryKeys.voices(workspaceId), (list) =>
-          list ? { ...list, selectedId: voiceId } : list,
-        );
-      },
-      onSettled: refresh,
-    }),
-    add: useMutation<VoiceOption, ApiClientError, { token: string; name: string; recording: Blob }>(
-      {
-        mutationFn: (input) => api.voice.addVoice(workspaceId, input),
-        onSuccess: refresh,
-      },
-    ),
-    remove: useMutation<void, ApiClientError, string>({
-      mutationFn: (ownVoiceId) => api.voice.removeVoice(workspaceId, ownVoiceId),
-      onSuccess: refresh,
-    }),
-  };
 }
 
 export function useUsage(
@@ -353,7 +285,9 @@ export function useDeleteThread(workspaceId: string) {
       updateThreadLists(queryClient, workspaceId, (threads) =>
         threads.filter((item) => item.id !== threadId),
       );
-      queryClient.removeQueries({ queryKey: queryKeys.thread(workspaceId, threadId) });
+      queryClient.removeQueries({
+        queryKey: queryKeys.thread(workspaceId, threadId),
+      });
     },
   });
 }
@@ -539,39 +473,6 @@ export function useDeleteConnection(workspaceId: string) {
   });
 }
 
-export function useAccessTokens(workspaceId: string | undefined) {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.accessTokens(workspaceId ?? "none"),
-    queryFn: () => api.accessTokens.list(workspaceId!),
-    enabled: Boolean(workspaceId),
-  });
-}
-
-export function useCreateAccessToken(workspaceId: string) {
-  const api = useApi();
-  const queryClient = useQueryClient();
-  return useMutation<CreateAccessTokenResponse, ApiClientError, CreateAccessTokenRequest>({
-    mutationFn: (input) => api.accessTokens.create(workspaceId, input),
-    onSuccess: ({ accessToken }) =>
-      queryClient.setQueryData<AccessToken[]>(queryKeys.accessTokens(workspaceId), (current) =>
-        current ? [accessToken, ...current] : current,
-      ),
-  });
-}
-
-export function useRevokeAccessToken(workspaceId: string) {
-  const api = useApi();
-  const queryClient = useQueryClient();
-  return useMutation<void, ApiClientError, string>({
-    mutationFn: (tokenId) => api.accessTokens.revoke(workspaceId, tokenId),
-    onSuccess: (_result, tokenId) =>
-      queryClient.setQueryData<AccessToken[]>(queryKeys.accessTokens(workspaceId), (current) =>
-        current?.filter((token) => token.id !== tokenId),
-      ),
-  });
-}
-
 export function useMemory(workspaceId: string | undefined) {
   const api = useApi();
   return useQuery({
@@ -669,15 +570,6 @@ export function useTeamMemoryActions(workspaceId: string) {
   };
 }
 
-export function useGraph(workspaceId: string | undefined, entity = "") {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.graph(workspaceId ?? "none", entity),
-    queryFn: () => api.graph.explore(workspaceId!, entity || undefined),
-    enabled: Boolean(workspaceId),
-  });
-}
-
 export function useSessions() {
   const api = useApi();
   return useQuery({ queryKey: queryKeys.sessions, queryFn: api.auth.sessions });
@@ -718,67 +610,6 @@ export function useTwoFactorActions() {
   };
 }
 
-export function useSignInOptions() {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.signInOptions,
-    queryFn: api.auth.options,
-    staleTime: 5 * 60_000,
-  });
-}
-
-export function useIdentities() {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.identities, queryFn: api.users.identities });
-}
-
-export function useUnlinkIdentity() {
-  const api = useApi();
-  const queryClient = useQueryClient();
-  return useMutation<void, ApiClientError, IdentityProvider>({
-    mutationFn: (provider) => api.users.unlinkIdentity(provider),
-    onSuccess: (_result, provider) =>
-      queryClient.setQueryData<Identity[]>(queryKeys.identities, (current) =>
-        current?.filter((identity) => identity.provider !== provider),
-      ),
-  });
-}
-
-/** Adding, confirming, and removing the phone number used for signing in. */
-export function usePhoneActions() {
-  const api = useApi();
-  const queryClient = useQueryClient();
-  const setMe = (user: PublicUser) => queryClient.setQueryData(queryKeys.me, user);
-  return {
-    add: useMutation({ mutationFn: (phone: string) => api.users.addPhone(phone) }),
-    confirm: useMutation<PublicUser, ApiClientError, PhoneVerifyRequest>({
-      mutationFn: (input) => api.users.confirmPhone(input),
-      onSuccess: setMe,
-    }),
-    remove: useMutation<PublicUser, ApiClientError, void>({
-      mutationFn: () => api.users.removePhone(),
-      onSuccess: setMe,
-    }),
-  };
-}
-
-export function useConnectedApps() {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.connectedApps, queryFn: api.oauth.apps });
-}
-
-export function useDisconnectApp() {
-  const api = useApi();
-  const queryClient = useQueryClient();
-  return useMutation<void, ApiClientError, string>({
-    mutationFn: (appId) => api.oauth.disconnect(appId),
-    onSuccess: (_result, appId) =>
-      queryClient.setQueryData<ConnectedApp[]>(queryKeys.connectedApps, (current) =>
-        current?.filter((app) => app.id !== appId),
-      ),
-  });
-}
-
 export function useMembers(workspaceId: string | undefined) {
   const api = useApi();
   return useQuery({
@@ -803,9 +634,15 @@ export function useMemberActions(workspaceId: string) {
   const queryClient = useQueryClient();
   const refresh = () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.members(workspaceId) }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.invitations(workspaceId) }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.auditLog(workspaceId) }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.members(workspaceId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.invitations(workspaceId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.auditLog(workspaceId),
+      }),
     ]);
   return {
     invite: useMutation<Invitation, ApiClientError, CreateInvitationRequest>({
@@ -835,7 +672,10 @@ export function useMemberActions(workspaceId: string) {
       mutationFn: (userId) => api.members.transferOwnership(workspaceId, userId),
       onSuccess: async () => {
         await refresh();
-        await queryClient.invalidateQueries({ queryKey: queryKeys.workspaces, exact: true });
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.workspaces,
+          exact: true,
+        });
       },
     }),
   };
@@ -876,119 +716,19 @@ export function useUpdatePolicies(workspaceId: string) {
       );
     },
     onError: () =>
-      void queryClient.invalidateQueries({ queryKey: queryKeys.policies(workspaceId) }),
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.policies(workspaceId),
+      }),
     onSuccess: (policies) => {
       queryClient.setQueryData(queryKeys.policies(workspaceId), policies);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.connectors(workspaceId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.skills(workspaceId) });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.connectors(workspaceId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.skills(workspaceId),
+      });
     },
   });
-}
-
-export function useMediaStatus(workspaceId: string | undefined) {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.mediaStatus(workspaceId ?? "none"),
-    queryFn: () => api.media.status(workspaceId!),
-    enabled: Boolean(workspaceId),
-    staleTime: 5 * 60_000,
-  });
-}
-
-/** The user's gallery, newest first, a page at a time. */
-export function useGallery(workspaceId: string | undefined, kind?: "image" | "video") {
-  const api = useApi();
-  return useInfiniteQuery({
-    queryKey: [...queryKeys.media(workspaceId ?? "none"), kind ?? "all"],
-    queryFn: ({ pageParam }) =>
-      api.media.list(workspaceId!, {
-        ...(kind ? { kind } : {}),
-        ...(pageParam ? { before: pageParam } : {}),
-        limit: 24,
-      }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (page: MediaListResponse) => page.nextCursor ?? undefined,
-    enabled: Boolean(workspaceId),
-    // While a video is being made, the list follows its progress.
-    refetchInterval: (query) =>
-      query.state.data?.pages.some((page) => page.items.some((item) => item.status === "pending"))
-        ? 3_000
-        : false,
-  });
-}
-
-export function useMediaItem(workspaceId: string | undefined, mediaId: string | undefined) {
-  const api = useApi();
-  return useQuery({
-    queryKey: [...queryKeys.media(workspaceId ?? "none"), "item", mediaId ?? "none"],
-    queryFn: () => api.media.get(workspaceId!, mediaId!),
-    enabled: Boolean(workspaceId && mediaId),
-    staleTime: 60_000,
-    // A video being made is checked until it's done.
-    refetchInterval: (query) => (query.state.data?.status === "pending" ? 2_000 : false),
-  });
-}
-
-/**
- * A media file as an object URL. Files never change once made, so each is
- * fetched once and kept while it's shown.
- */
-export function useMediaUrl(
-  workspaceId: string | undefined,
-  mediaId: string | undefined,
-  variant: "original" | "preview" = "preview",
-) {
-  const api = useApi();
-  const query = useQuery({
-    queryKey: queryKeys.mediaFile(workspaceId ?? "none", mediaId ?? "none", variant),
-    queryFn: () => api.media.blob(workspaceId!, mediaId!, variant),
-    enabled: Boolean(workspaceId && mediaId),
-    staleTime: Infinity,
-    gcTime: 10 * 60_000,
-    retry: 1,
-  });
-  const url = useMemo(
-    () => (query.data ? URL.createObjectURL(query.data) : undefined),
-    [query.data],
-  );
-  // Revoked once it's replaced or unmounted, but a moment later, so Strict
-  // Mode's quick remount (which keeps the same URL) can cancel it.
-  const pendingRevoke = useRef<{ url: string; timer: number } | undefined>(undefined);
-  useEffect(() => {
-    const pending = pendingRevoke.current;
-    if (pending && pending.url === url) {
-      window.clearTimeout(pending.timer);
-      pendingRevoke.current = undefined;
-    }
-    return () => {
-      if (!url) return;
-      pendingRevoke.current = {
-        url,
-        timer: window.setTimeout(() => URL.revokeObjectURL(url), 0),
-      };
-    };
-  }, [url]);
-  return { url, isError: query.isError, isLoading: query.isLoading };
-}
-
-export function useMediaActions(workspaceId: string) {
-  const api = useApi();
-  const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.media(workspaceId) });
-  return {
-    generateImage: useMutation<MediaItem, ApiClientError, GenerateImageRequest>({
-      mutationFn: (input) => api.media.generateImage(workspaceId, input),
-      onSuccess: refresh,
-    }),
-    startVideo: useMutation<MediaItem, ApiClientError, GenerateVideoRequest>({
-      mutationFn: (input) => api.media.startVideo(workspaceId, input),
-      onSuccess: refresh,
-    }),
-    remove: useMutation<void, ApiClientError, string>({
-      mutationFn: (mediaId) => api.media.remove(workspaceId, mediaId),
-      onSuccess: refresh,
-    }),
-  };
 }
 
 /** The workspace's audit log, newest first, a page at a time. */
@@ -1000,25 +740,5 @@ export function useAuditLog(workspaceId: string | undefined) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextBefore ?? undefined,
     enabled: Boolean(workspaceId),
-  });
-}
-
-export function useBilling(workspaceId: string | undefined) {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.billing(workspaceId ?? "none"),
-    queryFn: () => api.billing.summary(workspaceId!),
-    enabled: Boolean(workspaceId),
-  });
-}
-
-/** Invoices from the payment provider; owners and admins only. */
-export function useInvoices(workspaceId: string, enabled: boolean) {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.invoices(workspaceId),
-    queryFn: () => api.billing.invoices(workspaceId),
-    enabled,
-    staleTime: 60_000,
   });
 }

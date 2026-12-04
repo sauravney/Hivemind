@@ -13,8 +13,8 @@ export default function TermsPage() {
   return (
     <LegalPage title="Terms of service" updated="2026-11-12">
       <p>
-        These terms cover your use of Hivemind at hivemind.chat. By creating an account, you agree to
-        them.
+        These terms cover your use of Hivemind at hivemind.chat. By creating an account, you agree
+        to them.
       </p>
 
       <h2>Your account</h2>

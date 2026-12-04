@@ -31,13 +31,34 @@ const PROVIDERS: Record<string, { name: string; maker: string }> = {
 };
 
 function providerInfo(id: string) {
-  return PROVIDERS[id] ?? { name: id.charAt(0).toUpperCase() + id.slice(1), maker: id };
+  return (
+    PROVIDERS[id] ?? {
+      name: id.charAt(0).toUpperCase() + id.slice(1),
+      maker: id,
+    }
+  );
 }
 
-export const EFFORT_OPTIONS: { value: ReasoningEffort; label: string; description: string }[] = [
-  { value: "low", label: "Low", description: "Quick answers with light thinking" },
-  { value: "medium", label: "Medium", description: "Balanced, for most questions" },
-  { value: "high", label: "High", description: "Thinks longest, for hard problems" },
+export const EFFORT_OPTIONS: {
+  value: ReasoningEffort;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "low",
+    label: "Low",
+    description: "Quick answers with light thinking",
+  },
+  {
+    value: "medium",
+    label: "Medium",
+    description: "Balanced, for most questions",
+  },
+  {
+    value: "high",
+    label: "High",
+    description: "Thinks longest, for hard problems",
+  },
 ];
 
 const NARROW = "(max-width: 639px)";
@@ -61,7 +82,11 @@ function groupByProvider(models: ModelSummary[]) {
   for (const model of models) {
     groups.set(model.provider, [...(groups.get(model.provider) ?? []), model]);
   }
-  return [...groups].map(([id, list]) => ({ id, ...providerInfo(id), models: list }));
+  return [...groups].map(([id, list]) => ({
+    id,
+    ...providerInfo(id),
+    models: list,
+  }));
 }
 
 function Monogram({ name, active }: { name: string; active: boolean }) {

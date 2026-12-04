@@ -71,7 +71,9 @@ function MemoryNote({
               try {
                 await api.memory.remove(workspaceId, memoryId);
                 setState("undone");
-                void queryClient.invalidateQueries({ queryKey: queryKeys.memory(workspaceId) });
+                void queryClient.invalidateQueries({
+                  queryKey: queryKeys.memory(workspaceId),
+                });
               } catch {
                 setState("saved");
                 toast.error("That memory couldn't be removed. Try again in Settings.");

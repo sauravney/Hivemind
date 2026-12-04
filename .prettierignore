@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+**/migrations/meta/
+.next/
+dist/
+.turbo/
+coverage/
+playwright-report/
+test-results/

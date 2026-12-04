@@ -49,7 +49,10 @@ export function DeleteWorkspace({ workspace }: { workspace: Workspace }) {
               event.preventDefault();
               if (!matches) return;
               try {
-                await remove.mutateAsync({ workspaceId: workspace.id, name: name.trim() });
+                await remove.mutateAsync({
+                  workspaceId: workspace.id,
+                  name: name.trim(),
+                });
                 setOpen(false);
                 toast.success(`${workspace.name} was deleted`);
                 router.push("/chat");

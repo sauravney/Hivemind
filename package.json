@@ -22,8 +22,7 @@
     "db:generate": "pnpm --filter @hivemind/db db:generate",
     "db:migrate": "pnpm --filter @hivemind/db db:migrate",
     "db:studio": "pnpm --filter @hivemind/db db:studio",
-    "test:e2e": "pnpm --filter @hivemind/web test:e2e",
-    "evals": "pnpm --filter @hivemind/evals evals"
+    "test:e2e": "pnpm --filter @hivemind/web test:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

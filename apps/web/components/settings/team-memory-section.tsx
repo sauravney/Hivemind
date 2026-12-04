@@ -140,8 +140,8 @@ export function TeamMemorySection({ workspaceId }: { workspaceId: string }) {
       {add.error ? <FormError message={add.error.message} /> : null}
       {memories.data.length === 0 ? (
         <p className="text-muted text-sm">
-          Nothing yet. Add your team&apos;s projects, conventions, and decisions, or ask Hivemind in a
-          chat to remember something for the team.
+          Nothing yet. Add your team&apos;s projects, conventions, and decisions, or ask Hivemind in
+          a chat to remember something for the team.
         </p>
       ) : (
         <ul className="divide-line border-line divide-y border-y" aria-label="Team memory">

@@ -1,4 +1,3 @@
-import { PLANS } from "@hivemind/contracts";
 import { Button, cn, HivemindMark } from "@hivemind/ui";
 import { ArrowUpRight, Check, FileText, Mic } from "lucide-react";
 import Link from "next/link";
@@ -8,7 +7,7 @@ import { FEATURES } from "./features-data";
 import { Parallax, Reveal, ScrollWords } from "./motion";
 import { GlassTile } from "./page-intro";
 import { ProductPreview } from "./product-preview";
-import { COLUMN, CTA_ON_GREEN, CTA_QUIET, HEADING, SERIF } from "./styles";
+import { COLUMN, CTA_ON_GREEN, HEADING, SERIF } from "./styles";
 
 const WORKS_WITH = ["GitHub", "Notion", "Linear", "Claude Desktop", "Cursor", "Any MCP server"];
 
@@ -84,15 +83,6 @@ export function Home() {
           </Parallax>
 
           <div className={cn(COLUMN, "pt-36 sm:pt-48")}>
-            <Link
-              href="/features#voice"
-              className="rise inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/10 py-1.5 pr-4 pl-1.5 text-sm text-white/90 backdrop-blur transition-colors hover:bg-white/15"
-            >
-              <span className="bg-mint text-forest rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                New
-              </span>
-              Talk to Hivemind out loud
-            </Link>
             <h1 className="mx-auto mt-8 max-w-5xl text-[2.65rem] leading-[0.98] font-medium tracking-[-0.05em] sm:text-7xl lg:text-[5.75rem]">
               <span className="rise block" style={delay(0.08)}>
                 Understand <em className={SERIF}>everything</em>
@@ -105,8 +95,8 @@ export function Home() {
               className="rise mx-auto mt-7 max-w-2xl text-lg leading-relaxed text-white/75 sm:text-xl"
               style={delay(0.32)}
             >
-              Hivemind is the AI workspace that reads your documents, works with your tools, and asks
-              before it acts. Answers come with sources your whole team can check.
+              Hivemind is the AI workspace that reads your documents, works with your tools, and
+              asks before it acts. Answers come with sources your whole team can check.
             </p>
             <div
               className="rise mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row"
@@ -120,12 +110,9 @@ export function Home() {
                 variant="ghost"
                 className="h-12 w-full rounded-full border border-white/25 px-7 text-base text-white hover:bg-white/10 sm:w-auto"
               >
-                <Link href="/pricing">See pricing</Link>
+                <Link href="/features">See features</Link>
               </Button>
             </div>
-            <p className="rise mt-5 text-sm text-white/55" style={delay(0.52)}>
-              Free plan. No card needed.
-            </p>
           </div>
         </div>
 
@@ -147,7 +134,8 @@ export function Home() {
               </p>
               <p className="mt-2 leading-snug">
                 &ldquo;Legal sign-off is{" "}
-                <mark className="bg-mint text-ink rounded px-0.5">due 14 August</mark>.&rdquo;
+                <mark className="bg-mint text-ink rounded px-0.5">due 14 August</mark>
+                .&rdquo;
               </p>
             </div>
           </Parallax>
@@ -483,53 +471,6 @@ export function Home() {
             </li>
           ))}
         </ol>
-      </section>
-
-      <section aria-labelledby="plans-title" className={cn(COLUMN, "py-28 sm:py-40")}>
-        <Reveal className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <div className="max-w-xl">
-            <h2 id="plans-title" className={HEADING}>
-              Start free. Grow when <em className={SERIF}>you&apos;re ready.</em>
-            </h2>
-            <p className="text-muted mt-5 text-lg leading-relaxed">
-              Every paid plan includes every model. Pay by card, or with UPI in India.
-            </p>
-          </div>
-          <Button asChild variant="secondary" className={cn(CTA_QUIET, "w-fit")}>
-            <Link href="/pricing">Compare plans</Link>
-          </Button>
-        </Reveal>
-        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[PLANS.free, PLANS.pro, PLANS.max, PLANS.team].map((plan, index) => (
-            <Reveal
-              as="li"
-              key={plan.id}
-              delay={index * 0.08}
-              className={cn(
-                "relative isolate overflow-hidden rounded-[1.75rem] p-7",
-                plan.id === "pro" ? "green-panel grain text-white" : "bg-paper",
-              )}
-            >
-              <h3 className="font-medium">{plan.name}</h3>
-              <p className="mt-8 text-5xl font-medium tracking-[-0.05em]">${plan.price.usd}</p>
-              <p className={cn("mt-1 text-sm", plan.id === "pro" ? "text-white/65" : "text-muted")}>
-                {plan.price.usd === 0
-                  ? "Free for ever"
-                  : plan.perSeat
-                    ? "per person a month"
-                    : "a month"}
-              </p>
-              <p
-                className={cn(
-                  "mt-6 text-[0.95rem] leading-relaxed",
-                  plan.id === "pro" ? "text-white/80" : "text-muted",
-                )}
-              >
-                {plan.description}
-              </p>
-            </Reveal>
-          ))}
-        </ul>
       </section>
 
       <section className="px-2.5 sm:px-3">

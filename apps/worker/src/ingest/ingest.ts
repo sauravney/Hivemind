@@ -7,7 +7,6 @@ import {
   type VectorIndex,
 } from "@hivemind/ai";
 import { isRecording, MAX_RECORDING_BYTES, maxUploadBytes } from "@hivemind/contracts";
-import { extractGraph, graphWindows, type GraphExtraction, type GraphStore } from "@hivemind/graph";
 import type { Logger } from "@hivemind/logger";
 import type { IngestJobData } from "@hivemind/queue";
 import { storageKeys, type ObjectStore } from "@hivemind/storage";
@@ -25,8 +24,6 @@ export interface IngestDependencies {
   index: VectorIndex;
   ai: Ai;
   logger: Logger;
-  /** The knowledge graph; without it, documents are only indexed for search. */
-  graph?: GraphStore | undefined;
   /** Turns audio and video into text; without it, recordings can't be added. */
   transcriber?: Transcriber | undefined;
   /** The model that reads scanned PDFs; without it, PDFs with no text layer fail. */
@@ -91,7 +88,7 @@ export type IngestOutcome = "ready" | "failed" | "skipped";
  * `isLastAttempt` marks the document failed before the final throw.
  */
 export async function ingestDocument(
-  { store, objects, index, ai, logger, graph, transcriber, ocrModel }: IngestDependencies,
+  { store, objects, index, ai, logger, transcriber, ocrModel }: IngestDependencies,
   { workspaceId, documentId }: IngestJobData,
   { isLastAttempt }: { isLastAttempt: boolean },
 ): Promise<IngestOutcome> {
@@ -153,7 +150,11 @@ export async function ingestDocument(
       "text/plain; charset=utf-8",
     );
 
-    const embeddings = ai.embeddings({ userId, workspaceId, feature: "embedding" });
+    const embeddings = ai.embeddings({
+      userId,
+      workspaceId,
+      feature: "embedding",
+    });
     const vectors = await embeddings.embedDocuments(chunks.map((chunk) => chunk.text));
 
     await index.deleteDocument(workspaceId, documentId);
@@ -183,13 +184,6 @@ export async function ingestDocument(
       return "skipped";
     }
     log.info({ chunks: chunks.length, characters: characterCount }, "Document indexed");
-    if (graph) {
-      await buildGraph(
-        { graph, ai, logger: log },
-        { userId, workspaceId, documentId, filename: document.filename },
-        chunks,
-      );
-    }
     return "ready";
   } catch (error) {
     if (error instanceof IngestError || error instanceof AiError) {
@@ -202,53 +196,5 @@ export async function ingestDocument(
       await store.fail(userId, documentId, "processing_failed");
     }
     throw error;
-  }
-}
-
-const GRAPH_PARALLEL_CALLS = 3;
-
-/**
- * Graph RAG: extracts entities and relationships window by window and
- * replaces the document's part of the knowledge graph. The document is
- * already searchable, so a failure here is logged and doesn't fail it.
- */
-async function buildGraph(
-  { graph, ai, logger }: { graph: GraphStore; ai: Ai; logger: Logger },
-  document: { userId: string; workspaceId: string; documentId: string; filename: string },
-  chunks: { index: number; text: string }[],
-) {
-  const model = ai.chatModel(
-    { userId: document.userId, workspaceId: document.workspaceId, feature: "graph" },
-    ai.registry.forRole("utility").id,
-    { temperature: 0 },
-  );
-  try {
-    const windows = graphWindows(chunks);
-    const extractions: GraphExtraction[] = [];
-    for (let start = 0; start < windows.length; start += GRAPH_PARALLEL_CALLS) {
-      const batch = windows.slice(start, start + GRAPH_PARALLEL_CALLS);
-      extractions.push(
-        ...(await Promise.all(
-          batch.map((window) => extractGraph(model, window.text, window.chunkIndex)),
-        )),
-      );
-    }
-    await graph.replaceDocument(
-      document.workspaceId,
-      { id: document.documentId, filename: document.filename },
-      extractions,
-    );
-    logger.info(
-      {
-        entities: extractions.reduce((total, item) => total + item.entities.length, 0),
-        relations: extractions.reduce((total, item) => total + item.relations.length, 0),
-      },
-      "Knowledge graph updated",
-    );
-  } catch (error) {
-    logger.warn(
-      { err: error },
-      "Building the knowledge graph failed; the document is still searchable",
-    );
   }
 }

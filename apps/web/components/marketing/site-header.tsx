@@ -9,7 +9,6 @@ import { useSessionStore } from "@/lib/session-store";
 
 const PAGES = [
   { href: "/features", label: "Features" },
-  { href: "/pricing", label: "Pricing" },
   { href: "/security", label: "Security" },
 ] as const;
 

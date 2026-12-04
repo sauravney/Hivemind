@@ -19,8 +19,16 @@ const OPTIONS: { value: KnowledgeMode; label: string; description: string }[] = 
     label: "When it helps",
     description: "Search documents when the question needs them",
   },
-  { value: "always", label: "Always", description: "Search documents for every message" },
-  { value: "off", label: "Off", description: "Answer without searching documents" },
+  {
+    value: "always",
+    label: "Always",
+    description: "Search documents for every message",
+  },
+  {
+    value: "off",
+    label: "Off",
+    description: "Answer without searching documents",
+  },
 ];
 
 /** When chat searches the workspace's documents. */

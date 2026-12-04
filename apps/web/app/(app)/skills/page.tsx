@@ -240,7 +240,9 @@ export default function SkillsPage() {
                 variant="danger"
                 loading={remove.isPending}
                 onClick={() =>
-                  remove.mutate(deleting.id, { onSuccess: () => setDeleting(undefined) })
+                  remove.mutate(deleting.id, {
+                    onSuccess: () => setDeleting(undefined),
+                  })
                 }
               >
                 Delete skill

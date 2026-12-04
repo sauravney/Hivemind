@@ -3,7 +3,13 @@ import { strFromU8, unzipSync, type Unzipped } from "fflate";
 
 /** Office files are zips of XML; these read just the text out of them. */
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+};
 
 export function decodeXml(text: string): string {
   return text.replace(/&(#x?[0-9a-f]+|\w+);/gi, (entity, name: string) => {
@@ -104,6 +110,8 @@ export function xlsxSections(bytes: Buffer): TextSection[] {
       }
       return cells.join("\t").replace(/\t+$/, "");
     });
-    return { text: [`Sheet: ${sheet.name}`, ...rows.filter((row) => row.trim())].join("\n") };
+    return {
+      text: [`Sheet: ${sheet.name}`, ...rows.filter((row) => row.trim())].join("\n"),
+    };
   });
 }

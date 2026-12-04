@@ -6,7 +6,6 @@ import { Button, TextField } from "@hivemind/ui";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { SocialButtons } from "@/components/auth/social-buttons";
 import { FormError } from "@/components/form-error";
 import { useSignup } from "@/hooks/use-auth";
 import { applyApiError, safeNextPath } from "@/lib/form-errors";
@@ -37,8 +36,6 @@ export default function SignupPage() {
         Create your account
       </h1>
       <p className="text-muted mt-2">Free to start. You&apos;ll be in your workspace right away.</p>
-
-      <SocialButtons next={next} />
 
       <form onSubmit={onSubmit} noValidate className="mt-8 flex flex-col gap-5">
         <FormError message={errors.root?.server?.message} />

@@ -9,9 +9,21 @@ import { FormError } from "@/components/form-error";
 type AuthChoice = "none" | "token" | "oauth";
 
 const AUTH_OPTIONS: { value: AuthChoice; label: string; hint: string }[] = [
-  { value: "oauth", label: "Sign in with OAuth", hint: "You'll sign in on the app's own page." },
-  { value: "token", label: "Access token", hint: "Paste a token the app gave you." },
-  { value: "none", label: "No sign-in", hint: "For servers that are open to anyone." },
+  {
+    value: "oauth",
+    label: "Sign in with OAuth",
+    hint: "You'll sign in on the app's own page.",
+  },
+  {
+    value: "token",
+    label: "Access token",
+    hint: "Paste a token the app gave you.",
+  },
+  {
+    value: "none",
+    label: "No sign-in",
+    hint: "For servers that are open to anyone.",
+  },
 ];
 
 /**

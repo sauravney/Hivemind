@@ -12,8 +12,8 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy policy" updated="2026-11-12">
       <p>
-        This policy explains what Hivemind collects when you use hivemind.chat, why, and the choices you
-        have. We collect only what we need to run the service, and we don&apos;t sell your data.
+        This policy explains what Hivemind collects when you use hivemind.chat, why, and the choices
+        you have. We collect only what we need to run the service, and we don&apos;t sell your data.
       </p>
 
       <h2>What we collect</h2>

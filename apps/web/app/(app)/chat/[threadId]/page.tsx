@@ -2,18 +2,11 @@
 
 import { queryKeys, useApi, useThread } from "@hivemind/api-client/react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  collectArtifacts,
-  parseMessageSegments,
-  type Attachment,
-  type ChatMessage,
-} from "@hivemind/contracts";
+import type { Attachment, ChatMessage } from "@hivemind/contracts";
 import { Button, Spinner } from "@hivemind/ui";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArtifactPanel } from "@/components/artifacts/artifact-panel";
-import { useArtifactPanel } from "@/lib/artifact-store";
+import { useMemo, useState } from "react";
 import { Composer } from "@/components/chat/composer";
 import { MessageList } from "@/components/chat/message-list";
 import { useChatModel } from "@/hooks/use-chat-model";
@@ -22,7 +15,6 @@ import { useCurrentWorkspace } from "@/hooks/use-current-workspace";
 import { useReplyStream } from "@/hooks/use-send-message";
 import { chatErrorMessage } from "@/lib/chat-errors";
 import { useStickToBottom } from "@/hooks/use-stick-to-bottom";
-import { useStartVoice } from "@/hooks/use-voice";
 import { replyControllers, useChatStore } from "@/lib/chat-store";
 
 export default function ThreadPage() {
@@ -41,73 +33,8 @@ export default function ThreadPage() {
   // A pick made in this chat applies to its next messages.
   const [picked, setPicked] = useState<string>();
   const modelId = picked ?? defaultModel;
-  const startVoice = useStartVoice(workspaceId);
   const messages = useMemo(() => thread.data?.messages ?? [], [thread.data?.messages]);
-  const panel = useArtifactPanel();
 
-  // Every artifact's versions, including one being written right now.
-  const artifacts = useMemo(
-    () =>
-      collectArtifacts([
-        ...messages,
-        ...(live ? [{ id: "live", role: "assistant", content: live.text }] : []),
-      ]),
-    [messages, live],
-  );
-  const artifactContext = useMemo(
-    () => ({
-      threadKey: threadId,
-      versionOf: (messageId: string, identifier: string) =>
-        (artifacts.get(identifier)?.findIndex((version) => version.messageId === messageId) ?? 0) +
-        1,
-    }),
-    [artifacts, threadId],
-  );
-
-  // An artifact being written opens beside the chat, once per reply.
-  const opened = useRef(new Set<string>());
-  const streaming = live
-    ? parseMessageSegments(live.text).findLast((segment) => segment.kind === "artifact")
-    : undefined;
-  const streamingId = streaming?.kind === "artifact" ? streaming.identifier : undefined;
-  useEffect(() => {
-    if (!live || !streamingId) return;
-    const key = `${live.key}:${streamingId}`;
-    if (opened.current.has(key)) return;
-    opened.current.add(key);
-    useArtifactPanel.getState().open(threadId, streamingId, null);
-  }, [live, streamingId, threadId]);
-
-  // A reply that just finished with an artifact opens it too: one that arrived
-  // while this chat was open, or one written in the last minute (a new chat's
-  // first reply can finish before its page opens).
-  const known = useRef<Set<string> | null>(null);
-  useEffect(() => {
-    if (!thread.data) return;
-    const first = known.current === null;
-    const seen = known.current ?? new Set<string>();
-    known.current = seen;
-    const fresh = messages.filter((message) => !seen.has(message.id));
-    for (const message of messages) seen.add(message.id);
-    const reply = fresh.findLast((message) => message.role === "assistant");
-    if (!reply) return;
-    if (first && Date.now() - new Date(reply.createdAt).getTime() > 60_000) return;
-    const artifact = parseMessageSegments(reply.content).findLast(
-      (segment) => segment.kind === "artifact",
-    );
-    if (artifact?.kind !== "artifact") return;
-    const key = `${reply.id}:${artifact.identifier}`;
-    if (opened.current.has(key)) return;
-    opened.current.add(key);
-    useArtifactPanel.getState().open(threadId, artifact.identifier, null);
-  }, [messages, thread.data, threadId]);
-
-  // The panel belongs to one chat.
-  useEffect(() => {
-    if (panel.threadKey && panel.threadKey !== threadId) panel.close();
-  }, [panel, threadId]);
-  const panelVersions =
-    panel.threadKey === threadId && panel.identifier ? artifacts.get(panel.identifier) : undefined;
   const {
     ref: scrollRef,
     onScroll,
@@ -179,7 +106,6 @@ export default function ThreadPage() {
               workspaceId={workspaceId}
               messages={messages}
               live={live}
-              artifacts={artifactContext}
               onEdit={onEdit}
               onSwitchVersion={(message, position) => {
                 void api.chat
@@ -212,22 +138,11 @@ export default function ThreadPage() {
             onModelChange={setPicked}
             onSend={onSend}
             onStop={() => replyControllers.stop(threadId)}
-            onVoice={
-              startVoice
-                ? () => startVoice({ threadId, ...(modelId ? { model: modelId } : {}) })
-                : undefined
-            }
             streaming={Boolean(live)}
             placeholder="Reply to Hivemind"
           />
         </div>
       </div>
-      {panelVersions?.length ? (
-        // Beside the chat on wide screens; over it on phones.
-        <div className="border-line fixed inset-0 z-30 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:static md:z-auto md:w-[min(52%,56rem)] md:shrink-0 md:border-l md:pt-0 md:pb-0">
-          <ArtifactPanel versions={panelVersions} />
-        </div>
-      ) : null}
     </div>
   );
 }

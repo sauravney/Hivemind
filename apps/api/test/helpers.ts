@@ -13,10 +13,8 @@ import { createDatabase, createUsageLedger, type DatabaseConnection } from "@hiv
 import { memoryObjectStore, memoryUploadQueue } from "@hivemind/storage/testing";
 import { memoryVectorIndex } from "@hivemind/ai";
 import { createLogger } from "@hivemind/logger";
-import { memoryGraphStore } from "@hivemind/graph";
 import { createSecretBox } from "@hivemind/mcp";
 import { createOutboxMailer } from "../src/lib/mailer";
-import { createOutboxSms } from "../src/lib/sms";
 import { memoryEpisodeIndex, type ThreadMemoryJob } from "@hivemind/memory";
 import type { Express } from "express";
 import request from "supertest";
@@ -58,8 +56,6 @@ export function testConfig(overrides: ConfigOverrides = {}): AppConfig {
   return {
     service: "api",
     isProduction: false,
-    adminRequireTwoFactor: false,
-    enforcePlanLimits: true,
     corsOrigins: [WEB_ORIGIN],
     trustProxy: 0,
     ...rest,
@@ -92,7 +88,7 @@ export interface TestAiOptions {
   limits?: SpendLimits;
   moderation?: AiOptions["moderation"];
   cache?: AiOptions["cache"];
-  /** A live registry, for tests that edit models through the admin API. */
+  /** A live registry, for tests that edit models. */
   registry?: AiOptions["registry"];
 }
 
@@ -158,9 +154,7 @@ export function createTestApp(
     readinessChecks: [],
     connectors: testConnectors(),
     mailer: testOutbox,
-    signIn: { apiPublicUrl: "http://localhost:4000", sms: testSms },
     memory: { episodes: memoryEpisodeIndex(), queue: recordingMemoryQueue() },
-    graph: memoryGraphStore(),
     passwordHasher: fastHasher,
     ...deps,
   });
@@ -199,16 +193,6 @@ export async function resetLinkToken(to: string, previous?: string): Promise<str
     },
     { timeout: 5_000, interval: 20 },
   );
-}
-
-/** The texts every test app sends (phone sign-in codes). */
-export const testSms = createOutboxSms();
-
-/** The newest six-digit code texted to a number. */
-export function textedCode(phone: string): string {
-  const code = /\b(\d{6})\b/.exec(testSms.latest(phone)?.text ?? "")?.[1];
-  if (!code) throw new Error(`No code was texted to ${phone}`);
-  return code;
 }
 
 /** The token in the newest "confirm your email" link sent to an address. */

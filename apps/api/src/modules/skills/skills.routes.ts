@@ -1,4 +1,8 @@
-import { skillFileParamsSchema, skillParamsSchema, workspaceParamsSchema } from "@hivemind/contracts";
+import {
+  skillFileParamsSchema,
+  skillParamsSchema,
+  workspaceParamsSchema,
+} from "@hivemind/contracts";
 import { z } from "zod";
 import { Router, type Request, type RequestHandler } from "express";
 import { getAuth } from "../../middleware/require-auth";

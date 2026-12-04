@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# One Dockerfile for every Node service (api, worker, mcp-server, migrate, voice).
+# One Dockerfile for every Node service (api, worker, migrate).
 #   PACKAGE      workspace package name, e.g. @hivemind/api
 #   ENTRY        bundled entry file inside the package, e.g. dist/server.mjs,
 #                plus any arguments (the voice agent's is "dist/main.mjs start")

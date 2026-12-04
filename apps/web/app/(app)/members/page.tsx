@@ -2,7 +2,11 @@
 
 import { toApiClientError } from "@hivemind/api-client";
 import { useInvitations, useMemberActions, useMembers } from "@hivemind/api-client/react";
-import { createInvitationRequestSchema, type Member, type WorkspaceRole } from "@hivemind/contracts";
+import {
+  createInvitationRequestSchema,
+  type Member,
+  type WorkspaceRole,
+} from "@hivemind/contracts";
 import { Button, Dialog, DialogClose, DialogContent, Spinner, TextField } from "@hivemind/ui";
 import { MailPlus } from "lucide-react";
 import { useRouter } from "next/navigation";

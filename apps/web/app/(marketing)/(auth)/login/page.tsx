@@ -1,26 +1,17 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useSignInOptions } from "@hivemind/api-client/react";
 import { loginRequestSchema } from "@hivemind/contracts";
 import { Button, TextField } from "@hivemind/ui";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { PhoneSignIn } from "@/components/auth/phone-sign-in";
-import { SOCIAL_ERRORS, SocialButtons } from "@/components/auth/social-buttons";
 import { TwoFactorStep } from "@/components/auth/two-factor-step";
 import { FormError } from "@/components/form-error";
 import { useLogin } from "@/hooks/use-auth";
-import { applyApiError, safeNextPath } from "@/lib/form-errors";
+import { applyApiError } from "@/lib/form-errors";
 
 export default function LoginPage() {
-  const params = useSearchParams();
-  const next = params.get("next") ? safeNextPath(params.get("next")) : undefined;
-  const socialError = SOCIAL_ERRORS[params.get("error") ?? ""];
-  const options = useSignInOptions();
-  const [mode, setMode] = useState<"password" | "phone">("password");
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
 
   if (challengeToken) {
@@ -35,30 +26,7 @@ export default function LoginPage() {
         Log in to Hivemind
       </h1>
       <p className="text-muted mt-2">Welcome back. Pick up where your team left off.</p>
-      {socialError ? (
-        <div className="mt-6">
-          <FormError message={socialError} />
-        </div>
-      ) : null}
-
-      <SocialButtons next={next} />
-
-      {mode === "phone" ? (
-        <PhoneSignIn onTwoFactor={setChallengeToken} />
-      ) : (
-        <PasswordForm onTwoFactor={setChallengeToken} />
-      )}
-
-      {options.data?.phone ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="mt-4 self-start"
-          onClick={() => setMode(mode === "phone" ? "password" : "phone")}
-        >
-          {mode === "phone" ? "Use email and password instead" : "Use a text message instead"}
-        </Button>
-      ) : null}
+      <PasswordForm onTwoFactor={setChallengeToken} />
 
       <p className="text-muted mt-8">
         New to Hivemind?{" "}

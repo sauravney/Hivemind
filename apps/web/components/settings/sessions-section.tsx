@@ -7,7 +7,10 @@ import { Laptop, Smartphone } from "lucide-react";
 import { toast } from "@/lib/toast-store";
 
 /** "Chrome on macOS" from a user agent; good enough to recognise a device. */
-export function describeDevice(userAgent: string | null): { label: string; mobile: boolean } {
+export function describeDevice(userAgent: string | null): {
+  label: string;
+  mobile: boolean;
+} {
   if (!userAgent) return { label: "Unknown device", mobile: false };
   const browser = /Edg\//.test(userAgent)
     ? "Edge"

@@ -8,7 +8,6 @@ import {
 } from "@hivemind/ai";
 import { memoryLedger, startMockGateway, type MockGateway } from "@hivemind/ai/testing";
 import type { DocumentRow } from "@hivemind/db";
-import { memoryGraphStore } from "@hivemind/graph";
 import { createLogger } from "@hivemind/logger";
 import { ingestJobId } from "@hivemind/queue";
 import { objectCreatedEventBody, storageKeys } from "@hivemind/storage";
@@ -95,7 +94,12 @@ function setup(limits = { userDailyUsd: 100, workspaceDailyUsd: 100, globalDaily
     logger,
     timeoutMs: 5_000,
   });
-  return { ai, ledger, objects: memoryObjectStore(), index: memoryVectorIndex() };
+  return {
+    ai,
+    ledger,
+    objects: memoryObjectStore(),
+    index: memoryVectorIndex(),
+  };
 }
 
 describe("parsing", () => {
@@ -152,7 +156,12 @@ describe("ingestDocument", () => {
       (await objects.get(storageKeys.documentText(workspaceId, documentId))).toString(),
     ).toContain("zephyrine");
     expect(ledger.events).toEqual([
-      expect.objectContaining({ feature: "embedding", status: "ok", userId, workspaceId }),
+      expect.objectContaining({
+        feature: "embedding",
+        status: "ok",
+        userId,
+        workspaceId,
+      }),
     ]);
 
     const hits = await index.search({
@@ -162,39 +171,6 @@ describe("ingestDocument", () => {
       limit: 1,
     });
     expect(hits[0]!.payload.text).toContain("zephyrine");
-  });
-
-  it("builds the knowledge graph from the document, without failing it when that breaks", async () => {
-    const { ai, objects, index } = setup();
-    const { store } = fakeStore({ filename: "org.md" });
-    const graph = memoryGraphStore();
-    await objects.put(
-      storageKeys.documentOriginal(workspaceId, documentId),
-      "# Org\n\nMOCK_REL: Alice Chen (Person) | MANAGES | Payments Team (Team)\nMOCK_REL: Payments Team (Team) | OWNS | Ledger Service (System)",
-      "text/markdown",
-    );
-    const outcome = await ingestDocument(
-      { store, objects, index, ai, logger, graph },
-      { workspaceId, documentId },
-      { isLastAttempt: false },
-    );
-    expect(outcome).toBe("ready");
-    expect(await graph.counts(workspaceId)).toEqual({ entities: 3, relations: 2 });
-    const [alice] = await graph.findEntities(workspaceId, ["Alice Chen"]);
-    const facts = await graph.neighborhood(workspaceId, [alice!.key]);
-    expect(facts.map((fact) => [fact.type, fact.filename])).toEqual([
-      ["MANAGES", "org.md"],
-      ["OWNS", "org.md"],
-    ]);
-
-    const broken = { ...graph, replaceDocument: () => Promise.reject(new Error("Neo4j is down")) };
-    expect(
-      await ingestDocument(
-        { store, objects, index, ai, logger, graph: broken },
-        { workspaceId, documentId },
-        { isLastAttempt: false },
-      ),
-    ).toBe("ready");
   });
 
   it("re-indexing replaces the old chunks", async () => {
@@ -241,7 +217,10 @@ describe("ingestDocument", () => {
       { workspaceId, documentId },
       { isLastAttempt: false },
     );
-    expect(missing.changes.at(-1)).toEqual({ status: "failed", errorCode: "file_missing" });
+    expect(missing.changes.at(-1)).toEqual({
+      status: "failed",
+      errorCode: "file_missing",
+    });
   });
 
   it("stops at the uploader's spend cap", async () => {
@@ -262,7 +241,10 @@ describe("ingestDocument", () => {
       { workspaceId, documentId },
       { isLastAttempt: false },
     );
-    expect(changes.at(-1)).toEqual({ status: "failed", errorCode: "daily_cost_cap_reached" });
+    expect(changes.at(-1)).toEqual({
+      status: "failed",
+      errorCode: "daily_cost_cap_reached",
+    });
     expect(index.points.size).toBe(0);
   });
 
@@ -296,7 +278,10 @@ describe("ingestDocument", () => {
         { isLastAttempt: true },
       ),
     ).rejects.toThrow("Qdrant down");
-    expect(last.changes.at(-1)).toEqual({ status: "failed", errorCode: "processing_failed" });
+    expect(last.changes.at(-1)).toEqual({
+      status: "failed",
+      errorCode: "processing_failed",
+    });
   });
 
   it("skips documents deleted before or during indexing", async () => {

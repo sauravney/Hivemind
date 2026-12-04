@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# A Next.js app (APP=web or APP=admin), built as a standalone server.
+# A Next.js app (APP=web), built as a standalone server.
 #   NEXT_PUBLIC_* values are inlined into the browser bundle at build time.
 
 ARG NODE_IMAGE=node:24-alpine
@@ -17,11 +17,7 @@ RUN pnpm dlx turbo@2.11.10 prune "@hivemind/${APP}" --docker
 FROM base AS builder
 ARG APP=web
 ARG NEXT_PUBLIC_API_URL
-ARG NEXT_PUBLIC_MCP_URL
-ARG NEXT_PUBLIC_WEB_URL
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
-    NEXT_PUBLIC_MCP_URL=${NEXT_PUBLIC_MCP_URL} \
-    NEXT_PUBLIC_WEB_URL=${NEXT_PUBLIC_WEB_URL} \
     NEXT_OUTPUT=standalone \
     NEXT_TELEMETRY_DISABLED=1
 WORKDIR /repo

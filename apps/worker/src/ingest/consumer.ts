@@ -1,6 +1,10 @@
 import type { Logger } from "@hivemind/logger";
 import { ingestJobId, type IngestJobData } from "@hivemind/queue";
-import { parseDocumentKey, parseObjectCreatedEvents, type UploadEventQueue } from "@hivemind/storage";
+import {
+  parseDocumentKey,
+  parseObjectCreatedEvents,
+  type UploadEventQueue,
+} from "@hivemind/storage";
 
 export interface IngestQueue {
   add(name: "ingest", data: IngestJobData, options: Record<string, unknown>): Promise<unknown>;
@@ -72,7 +76,10 @@ export function startUploadConsumer({
   const loop = (async () => {
     while (!controller.signal.aborted) {
       try {
-        const messages = await uploads.receive({ waitSeconds, signal: controller.signal });
+        const messages = await uploads.receive({
+          waitSeconds,
+          signal: controller.signal,
+        });
         lastSuccess = Date.now();
         failures = 0;
         // An empty answer normally follows a full long poll; if it came back
@@ -80,7 +87,11 @@ export function startUploadConsumer({
         if (messages.length === 0) await new Promise((resolve) => setTimeout(resolve, 100));
         for (const message of messages) {
           try {
-            const queued = await handleUploadMessage(message.body, { bucket, queue, logger });
+            const queued = await handleUploadMessage(message.body, {
+              bucket,
+              queue,
+              logger,
+            });
             await uploads.delete(message.receiptHandle);
             if (queued > 0) logger.info({ queued }, "Queued uploaded documents for indexing");
           } catch (error) {

@@ -30,7 +30,9 @@ test.describe("connectors", () => {
         `MOCK_TOOLS ${JSON.stringify([{ name: "github_create_issue", args: { title: "Fix login" } }])}`,
       );
     await page.getByRole("button", { name: "Send message" }).click();
-    const approval = page.getByRole("region", { name: "Allow Hivemind to create issue in GitHub?" });
+    const approval = page.getByRole("region", {
+      name: "Allow Hivemind to create issue in GitHub?",
+    });
     await expect(approval).toContainText('GitHub: Create issue with title "Fix login"');
     await approval.getByRole("button", { name: "Allow" }).click();
     await expect(

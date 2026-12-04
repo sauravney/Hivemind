@@ -53,7 +53,11 @@ function setup() {
     registry: loadModelRegistry(),
     spend: createSpendGuard({
       store: memorySpendStore(),
-      limits: { userDailyUsd: 100, workspaceDailyUsd: 100, globalDailyUsd: 100 },
+      limits: {
+        userDailyUsd: 100,
+        workspaceDailyUsd: 100,
+        globalDailyUsd: 100,
+      },
       logger,
     }),
     ledger,
@@ -111,10 +115,16 @@ describe("scanned PDFs", () => {
     expect(outcome).toBe("ready");
     const points = [...t.index.points.values()].map((point) => point.payload);
     expect(points).toContainEqual(
-      expect.objectContaining({ text: "The zephyrine total is 1,240 euros.", page: 2 }),
+      expect.objectContaining({
+        text: "The zephyrine total is 1,240 euros.",
+        page: 2,
+      }),
     );
     expect(t.ledger.events).toContainEqual(
-      expect.objectContaining({ feature: "ocr", modelId: "google/gemini-3.5-flash-lite" }),
+      expect.objectContaining({
+        feature: "ocr",
+        modelId: "google/gemini-3.5-flash-lite",
+      }),
     );
     // The PDF went to the model as a file.
     const sent = gateway.requests
@@ -135,6 +145,9 @@ describe("scanned PDFs", () => {
     expect(
       await ingestDocument({ ...t, logger }, { workspaceId, documentId }, { isLastAttempt: false }),
     ).toBe("failed");
-    expect(t.changes.at(-1)).toEqual({ status: "failed", errorCode: "no_text" });
+    expect(t.changes.at(-1)).toEqual({
+      status: "failed",
+      errorCode: "no_text",
+    });
   });
 });

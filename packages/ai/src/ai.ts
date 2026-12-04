@@ -130,7 +130,11 @@ export interface Ai {
   /** True when at least one route (gateway or fallback) has credentials. */
   isConfigured: boolean;
   /** A chat model for `context`: capped, recorded, and with the emergency fallback. */
-  chatModel(context: AiCallContext, modelId?: string, options?: ChatModelOptions): HivemindChatModel;
+  chatModel(
+    context: AiCallContext,
+    modelId?: string,
+    options?: ChatModelOptions,
+  ): HivemindChatModel;
   embeddings(context: AiCallContext, modelId?: string): GatewayEmbeddings;
   /** Embedding cache hits and misses since start. */
   embeddingCacheStats: CacheStats;

@@ -113,15 +113,8 @@ describe("signup", () => {
   });
 
   it("lets the email's owner take over an unconfirmed account with a password reset", async () => {
-    // Someone signs up with an address they don't own, and makes an access token.
+    // Someone signs up with an address they don't own.
     const squatter = await signUp(app, { confirmEmail: false });
-    const workspace = (await request(app).get("/workspaces").set("Authorization", bearer(squatter)))
-      .body.workspaces[0].id as string;
-    const pat = await request(app)
-      .post(`/workspaces/${workspace}/access-tokens`)
-      .set("Authorization", bearer(squatter))
-      .send({ name: "backdoor" });
-    expect(pat.status).toBe(201);
 
     // The real owner resets the password from their inbox.
     await request(app).post("/auth/password/forgot").send({ email: squatter.email });
@@ -135,13 +128,6 @@ describe("signup", () => {
     // Every way in the squatter set up is gone.
     expect(
       (await request(app).post("/auth/refresh").set("Cookie", squatter.refreshCookie)).status,
-    ).toBe(401);
-    expect(
-      (
-        await request(app)
-          .get(`/workspaces/${workspace}`)
-          .set("Authorization", `Bearer ${pat.body.token}`)
-      ).status,
     ).toBe(401);
     const login = await request(app)
       .post("/auth/login")

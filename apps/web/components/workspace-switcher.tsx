@@ -15,7 +15,11 @@ import { useState } from "react";
 import { useCurrentWorkspace } from "@/hooks/use-current-workspace";
 import { CreateWorkspaceDialog } from "./create-workspace-dialog";
 
-const ROLE_LABELS = { owner: "Owner", admin: "Admin", member: "Member" } as const;
+const ROLE_LABELS = {
+  owner: "Owner",
+  admin: "Admin",
+  member: "Member",
+} as const;
 
 export function WorkspaceSwitcher() {
   const { workspaces, current, setCurrentWorkspace, query } = useCurrentWorkspace();

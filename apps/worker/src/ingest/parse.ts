@@ -110,7 +110,10 @@ export async function parseDocument(bytes: Buffer, mediaType: string): Promise<P
       }
     }
     case "text/html":
-      return { sections: [{ text: htmlToText(decodeUtf8(bytes)) }], pageCount: null };
+      return {
+        sections: [{ text: htmlToText(decodeUtf8(bytes)) }],
+        pageCount: null,
+      };
     case "text/plain":
     case "text/markdown":
     case "text/csv":
