@@ -1,0 +1,4 @@
+{
+  "extends": "@hivemind/config/tsconfig/node.json",
+  "include": ["src", "test", "evals", "tsdown.config.ts", "vitest.config.ts"]
+}

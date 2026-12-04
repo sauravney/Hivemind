@@ -1,0 +1,483 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource/instrument-serif/latin-400.css";
+@import "@fontsource/instrument-serif/latin-400-italic.css";
+
+/* Shared UI components live in a workspace package; scan them for classes. */
+@source "../../../packages/ui/src";
+
+/* Dark follows the device unless a theme is picked in Settings (data-theme on <html>). */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+  &:where([data-theme="dark"] *) {
+    @slot;
+  }
+}
+
+@theme {
+  /* Geist for everything; Instrument Serif italic for the words a headline leans on. */
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+
+  /* Mineral palette: cool paper, green-black ink, verdigris accent. */
+  --color-paper: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-ink: #18201d;
+  --color-muted: #5a6661;
+  --color-line: #dce1dd;
+  --color-accent: #1f6f64;
+  --color-accent-strong: #185a51;
+  --color-accent-ink: #ffffff;
+  --color-danger: #b4352b;
+
+  /* Brand tiles: the Hivemind mark and the tessellation. Same in light and dark. */
+  --color-tile-verdigris: #1f6f64;
+  --color-tile-deep: #185a51;
+  --color-tile-ochre: #d9a441;
+  --color-tile-iris: #7c8dc8;
+  --color-tile-moss: #8fa67a;
+  --color-tile-ink: #18201d;
+  --color-tile-paper: #f6f7f5;
+
+  /* The public site's deep green panels, and the soft green that lights them. Same in both themes. */
+  --color-forest: #0d3a31;
+  --color-forest-soft: #145045;
+  --color-mint: #b9efc8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-paper: #1b2220;
+    --color-surface: #232b28;
+    --color-ink: #e8ece9;
+    --color-muted: #9aa6a1;
+    --color-line: #33403b;
+    --color-accent: #4fb3a3;
+    --color-accent-strong: #6cc4b5;
+    --color-accent-ink: #10201c;
+    --color-danger: #e0736a;
+  }
+}
+
+:root[data-theme="dark"] {
+  --color-paper: #1b2220;
+  --color-surface: #232b28;
+  --color-ink: #e8ece9;
+  --color-muted: #9aa6a1;
+  --color-line: #33403b;
+  --color-accent: #4fb3a3;
+  --color-accent-strong: #6cc4b5;
+  --color-accent-ink: #10201c;
+  --color-danger: #e0736a;
+}
+
+@keyframes pulse-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes slide-out {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/*
+ * The public site is white and green whatever the device's theme, so it
+ * sets the light palette itself (a little cooler and cleaner than the app's).
+ */
+.site {
+  --color-paper: #f2f7f4;
+  --color-surface: #ffffff;
+  --color-ink: #0c211c;
+  --color-muted: #55665f;
+  --color-line: #dfe8e3;
+  --color-accent: #1f6f64;
+  --color-accent-strong: #185a51;
+  --color-accent-ink: #ffffff;
+  --color-danger: #b4352b;
+  background: #ffffff;
+  color: var(--color-ink);
+  color-scheme: light;
+}
+
+/* Deep green lit from three sides; the base of every green panel on the site. */
+.green-panel {
+  background:
+    radial-gradient(70% 90% at 12% 0%, #2c8f79 0%, transparent 60%),
+    radial-gradient(55% 75% at 96% 8%, #1f6f64 0%, transparent 62%),
+    radial-gradient(60% 55% at 50% 118%, #86dcae 0%, transparent 62%), #0a3129;
+}
+
+/* Film grain over a panel. The panel needs `relative isolate overflow-hidden`. */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  opacity: 0.55;
+}
+
+/* The same grain, darker, for white and pale surfaces. */
+.grain-soft::after {
+  mix-blend-mode: multiply;
+  opacity: 0.22;
+  filter: invert(1);
+}
+
+/* Headline lines rise into place once, when the page loads. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 0.6em;
+    filter: blur(8px);
+  }
+}
+
+.rise {
+  animation: rise 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--delay, 0s);
+}
+
+/* Things that float: a slow drift up and down. */
+@keyframes drift {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+.drift {
+  animation: drift 7s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+/* Voice bars, rising and falling like speech. */
+@keyframes speak {
+  0%,
+  100% {
+    scale: 1 0.45;
+  }
+  50% {
+    scale: 1 1;
+  }
+}
+
+.speak {
+  transform-origin: center;
+  animation: speak 1.3s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+/* A row that slides sideways for ever; its content is written twice. */
+@keyframes marquee {
+  to {
+    translate: -50% 0;
+  }
+}
+
+.marquee {
+  animation: marquee 36s linear infinite;
+}
+
+.marquee-box:hover .marquee {
+  animation-play-state: paused;
+}
+
+/* Sections fade up as they scroll into view (set by Reveal). */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .reveal {
+    opacity: 0;
+    translate: 0 28px;
+    filter: blur(6px);
+    transition:
+      opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+      translate 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+      filter 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: var(--delay, 0s);
+  }
+
+  .reveal[data-shown] {
+    opacity: 1;
+    translate: 0 0;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .drift,
+  .speak,
+  .marquee {
+    animation: none;
+  }
+}
+
+/* A statement whose words darken in turn as it scrolls (set by ScrollWords). */
+.scroll-words[data-live] > span {
+  opacity: clamp(0.16, calc(var(--progress, 0) * var(--count) - var(--index)), 1);
+}
+
+/*
+ * The account modal (log in, sign up, reset): the site's shapes on the
+ * shared form pieces. Unlayered, so it wins over their utility classes.
+ */
+.auth-form h1 {
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.auth-form input:not([type="checkbox"], [type="radio"]) {
+  height: 3rem;
+  border-radius: 0.9rem;
+  border-color: transparent;
+  background: var(--color-paper);
+  padding-inline: 1rem;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.auth-form input:not([type="checkbox"], [type="radio"]):hover {
+  border-color: var(--color-line);
+}
+
+.auth-form input:not([type="checkbox"], [type="radio"]):focus {
+  border-color: var(--color-accent);
+  background: var(--color-surface);
+}
+
+.auth-form input[aria-invalid="true"],
+.auth-form input[aria-invalid="true"]:focus {
+  border-color: var(--color-danger);
+}
+
+.auth-form button[type="submit"] {
+  height: 3rem;
+  border-radius: 999px;
+  background: var(--color-forest);
+  color: #ffffff;
+}
+
+.auth-form button[type="submit"]:hover {
+  background: var(--color-forest-soft);
+}
+
+.auth-form a[href*="/oauth/"] {
+  height: 3rem;
+  border-radius: 999px;
+}
+
+/* A sideways scroller without a scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Voice mode: tiles lifting off the mark while Hivemind thinks, and pulsing while it connects. */
+@keyframes voice-lift {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  45% {
+    translate: var(--dx) var(--dy);
+  }
+}
+
+/* A placeholder for an image still loading or being made: a soft light passing over it. */
+.media-shimmer {
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklab, var(--color-surface) 70%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 250% 100%;
+  animation: media-sweep 1.6s ease-in-out infinite;
+}
+
+@keyframes media-sweep {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-shimmer {
+    animation: none;
+  }
+}
+
+@keyframes voice-shimmer {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Anything that does something on click shows the hand, the way links do. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="switch"],
+  [role="option"],
+  [role="menuitem"],
+  [role="menuitemradio"],
+  [role="menuitemcheckbox"],
+  select:not(:disabled),
+  summary,
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"]:not(:disabled)::file-selector-button,
+  label:has(> input[type="checkbox"]:not(:disabled), > input[type="radio"]:not(:disabled)) {
+    cursor: pointer;
+  }
+}
+
+body {
+  @apply bg-paper text-ink font-sans antialiased;
+}
+
+h1,
+h2,
+h3 {
+  @apply font-display;
+  text-wrap: balance;
+}
+
+/* Spacing and type for Markdown replies in chat. */
+.prose-chat {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.prose-chat > :first-child {
+  margin-top: 0;
+}
+.prose-chat > :last-child {
+  margin-bottom: 0;
+}
+.prose-chat p,
+.prose-chat ul,
+.prose-chat ol,
+.prose-chat blockquote {
+  margin: 0.75em 0;
+}
+.prose-chat ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.prose-chat ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.prose-chat li + li {
+  margin-top: 0.25em;
+}
+.prose-chat h1,
+.prose-chat h2,
+.prose-chat h3,
+.prose-chat h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 1.4em 0 0.5em;
+}
+.prose-chat h1 {
+  font-size: 1.4em;
+}
+.prose-chat h2 {
+  font-size: 1.25em;
+}
+.prose-chat h3 {
+  font-size: 1.1em;
+}
+.prose-chat blockquote {
+  border-left: 3px solid var(--color-line);
+  padding-left: 1em;
+  color: var(--color-muted);
+}
+.prose-chat hr {
+  border-color: var(--color-line);
+  margin: 1.5em 0;
+}
+.prose-chat pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}

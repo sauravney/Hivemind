@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "hivemind-local",
+      "credentials": [{ "accessKey": "hivemind-local", "secretKey": "hivemind-local-secret" }],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}
