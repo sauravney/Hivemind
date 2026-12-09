@@ -11,7 +11,7 @@ declare module "vitest" {
   }
 }
 
-const DEFAULT_ADMIN_URL = "postgres://hivemind:hivemind@localhost:5432/postgres";
+const DEFAULT_ADMIN_URL = "postgres://hivemind:hivemind@localhost:5433/postgres";
 // A separate login role keeps tests from changing the local `hivemind_app` password.
 const TEST_APP_USER = "hivemind_app_test";
 const TEST_APP_PASSWORD = "hivemind_app_test";
