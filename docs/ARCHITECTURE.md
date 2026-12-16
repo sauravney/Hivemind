@@ -343,6 +343,17 @@ flowchart TB
 - `buildEmployeePrompt` (`employees.profile.ts`) turns an employee into the system prompt they work under: identity, manager, reports, peers, colleagues, persona, playbook, and ground rules. Phase 3's reply engine uses it.
 - Endpoints: `GET|POST /workspaces/:workspaceId/employees`, `GET|PATCH …/employees/:employeeId` (PATCH also moves, lets go, and brings back), `POST …/employees/default-team`. The web app's Team page shows the chart, a profile panel, and the hire and edit form.
 
+## Conversations (channels and DMs)
+
+- Tables (`backend/src/db/schema/conversations.ts`): `conversations` (kind `channel` or `dm`, name, topic, private flag, the DM's user and employee, `last_message_at`), `conversation_members` (a user or an employee), `conversation_messages` (author user or employee, `parent_id` for threads, status `complete | streaming | waiting | error`, tool calls, and `agent_state` for a paused run), and `conversation_reads` (unread counts).
+- Row-level security (`0039_conversation_policies.sql`): `app.conversation_visible` lets members see public channels and the private channels and DMs they belong to; `app.conversation_manageable` lets the creator, owners, and admins rename, edit, and delete channels. Both are SECURITY DEFINER so policies don't query their own tables.
+- Defaults: a new company gets `#general` (every active employee is a member) and a DM between the owner and the CEO. `#general` is created on first list if missing and can't be deleted.
+- Who replies (`conversations.service.ts`): in a DM, the employee; in a channel, the employees `@mentioned` (`findMentions`, longest names first, at most three, and they join the channel); in a thread with one employee, that employee. Threads are one level deep.
+- Reply engine (`conversations.replies.ts`): runs responders one at a time. Each gets a streaming placeholder, moderation, a system prompt from `buildEmployeePrompt` plus the conversation and up to 40 of their memories, the last 30 messages, and their allowed tools filtered by workspace policies. Tokens are published as events. A tool that needs approval saves the run in `agent_state` and sets status `waiting`; `POST …/messages/:messageId/decision` claims it and resumes. Replies stuck in `streaming` for over 5 minutes show as interrupted. Runs happen in the API process for now; Phase 6 moves them to the worker.
+- Live updates (`lib/events.ts`): an `EventBus` with `message`, `token`, and `conversation` events, in memory for tests and Redis pub/sub (`hivemind:events:{workspaceId}`) in production. `GET /workspaces/:workspaceId/events` is a server-sent event stream filtered to the conversations the user can see, with a heartbeat every 15 seconds. The web app's `useWorkspaceEvents` applies events to the React Query cache.
+- Endpoints under `/workspaces/:workspaceId/conversations`: `GET|POST /`, `POST /dm`, `GET|PATCH|DELETE /:id`, `POST /:id/employees`, `GET|POST /:id/messages` (`parentId` for a thread, `before` for older pages), `POST /:id/read`, `POST /:id/messages/:messageId/decision`.
+- Web: channels and DMs in the sidebar with unread badges, `/c/[conversationId]` with the timeline, `@` autocomplete, inline approval cards, and a thread panel (an overlay on phones).
+
 ## Connectors (MCP client)
 
 ```mermaid

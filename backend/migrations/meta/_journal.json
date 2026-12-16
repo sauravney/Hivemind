@@ -267,6 +267,20 @@
       "when": 1797412314366,
       "tag": "0037_employee_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797414045451,
+      "tag": "0038_conversations",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797414046156,
+      "tag": "0039_conversation_policies",
+      "breakpoints": true
     }
   ]
 }

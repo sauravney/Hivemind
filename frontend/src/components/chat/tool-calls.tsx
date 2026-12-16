@@ -135,11 +135,11 @@ export function ToolCallList({ calls }: { calls: ToolCallView[] }) {
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** "Create a document" → "Allow Hivemind to create a document?"; "GitHub: Create issue" → "…create issue in GitHub?" */
-export function approvalQuestion(title: string): string {
+export function approvalQuestion(title: string, who = "Hivemind"): string {
   const app = /^(.+?): (.+)$/.exec(title);
   return app
-    ? `Allow Hivemind to ${lowerFirst(app[2]!)} in ${app[1]}?`
-    : `Allow Hivemind to ${lowerFirst(title)}?`;
+    ? `Allow ${who} to ${lowerFirst(app[2]!)} in ${app[1]}?`
+    : `Allow ${who} to ${lowerFirst(title)}?`;
 }
 
 /**
@@ -149,9 +149,12 @@ export function approvalQuestion(title: string): string {
 export function ApprovalCard({
   call,
   onDecide,
+  who,
 }: {
   call: ToolCallView;
   onDecide?: ((approved: boolean) => Promise<void> | void) | undefined;
+  /** Who is asking: an employee's name, or Hivemind by default. */
+  who?: string;
 }) {
   const [choice, setChoice] = useState<boolean | null>(null);
   const decide = async (approved: boolean) => {
@@ -172,7 +175,7 @@ export function ApprovalCard({
         <Hand className="text-accent mt-0.5 size-5 shrink-0" aria-hidden />
         <div className="flex min-w-0 flex-col gap-1">
           <h2 id={headingId} className="font-semibold">
-            {approvalQuestion(call.title)}
+            {approvalQuestion(call.title, who)}
           </h2>
           {call.description ? (
             <p className="text-muted text-sm [overflow-wrap:anywhere]">{call.description}</p>

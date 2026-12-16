@@ -20,6 +20,8 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { useCurrentWorkspace } from "@/hooks/use-current-workspace";
 import { useSidebarStore } from "@/lib/sidebar-store";
 import { ThreadList } from "./chat/thread-list";
+import { ConversationList } from "./conversations/conversation-list";
+import { useWorkspaceEvents } from "@/lib/api-client/react";
 import { EmailReminder } from "./email-reminder";
 import { UserMenu } from "./user-menu";
 import { WorkspaceSwitcher } from "./workspace-switcher";
@@ -156,8 +158,13 @@ function SidebarContent({
       >
         {/* A fixed width on wide screens, so the list is clipped as it folds rather than squeezed. */}
         <div className={cn("px-3", collapsible && "w-[16.75rem]")}>
+          {current ? (
+            <div className="mb-5">
+              <ConversationList workspaceId={current.id} {...(onNavigate ? { onNavigate } : {})} />
+            </div>
+          ) : null}
           <h2 id={recentId} className="text-muted font-sans text-sm font-medium">
-            Recent chats
+            Assistant chats
           </h2>
           {current ? (
             <ThreadList workspaceId={current.id} {...(onNavigate ? { onNavigate } : {})} />
@@ -181,6 +188,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const toggleCollapsed = useSidebarStore((state) => state.toggle);
   const { current } = useCurrentWorkspace();
   const sidebarId = useId();
+  // Messages, employees typing, and new channels arrive live.
+  useWorkspaceEvents(current?.id);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

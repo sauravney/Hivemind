@@ -42,6 +42,13 @@ import { createMembersService } from "./services/members.service";
 import { createSkillsRouter } from "./routes/skills.routes";
 import { createSkillsService } from "./services/skills.service";
 import { createEmployeesRouter } from "./routes/employees.routes";
+import { createConversationsRouter, createEventsRouter } from "./routes/conversations.routes";
+import {
+  createConversationsService,
+  type ConversationsService,
+} from "./services/conversations.service";
+import { createReplyEngine } from "./services/conversations.replies";
+import { createMemoryEventBus, type EventBus } from "./lib/events";
 import { createEmployeesService } from "./services/employees.service";
 import { createDocumentsService } from "./services/documents.service";
 import { createHealthRouter } from "./routes/health.routes";
@@ -82,6 +89,8 @@ export interface AppDependencies {
   rateLimitStoreFactory?: RateLimitStoreFactory;
   /** Override for tests, which use cheaper hashing settings. */
   passwordHasher?: PasswordHasher;
+  /** Live updates. Defaults to in-memory (single instance only); production uses Redis. */
+  events?: EventBus;
 }
 
 const DAY_MS = 86_400_000;
@@ -98,6 +107,7 @@ export function createApp({
   memory,
   mailer,
   rateLimitStoreFactory,
+  events = createMemoryEventBus(),
   passwordHasher = createPasswordHasher(),
 }: AppDependencies): Express {
   const app = express();
@@ -223,6 +233,24 @@ export function createApp({
     audit,
   });
   const policiesService = createPoliciesService({ db, audit });
+  const replyEngine = createReplyEngine({
+    db,
+    ai,
+    documents: documentsService,
+    policies: policiesService,
+    memory: memoryStore,
+    events,
+    logger,
+    // Read only once replies start, after the service below exists.
+    conversations: () => conversationsService,
+  });
+  const conversationsService: ConversationsService = createConversationsService({
+    db,
+    events,
+    replies: replyEngine,
+  });
+  // Tests wait on this for background replies to finish.
+  app.locals.replies = replyEngine;
   const chatController = createChatController({
     documents: documentsService,
     policies: policiesService,
@@ -329,6 +357,14 @@ export function createApp({
   app.use(
     "/workspaces/:workspaceId/employees",
     createEmployeesRouter({ service: employeesService, authenticate }),
+  );
+  app.use(
+    "/workspaces/:workspaceId/conversations",
+    createConversationsRouter({ service: conversationsService, authenticate }),
+  );
+  app.use(
+    "/workspaces/:workspaceId/events",
+    createEventsRouter({ service: conversationsService, events, authenticate }),
   );
   app.use(
     "/workspaces/:workspaceId/connectors",

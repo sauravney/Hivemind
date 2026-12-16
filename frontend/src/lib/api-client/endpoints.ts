@@ -1,4 +1,14 @@
 import {
+  conversationListResponseSchema,
+  conversationMessageSchema,
+  conversationSchema,
+  messagePageResponseSchema,
+  type Conversation,
+  type ConversationMessage,
+  type CreateChannelRequest,
+  type MessagePageQuery,
+  type MessagePageResponse,
+  type UpdateChannelRequest,
   employeeListResponseSchema,
   employeeSchema,
   type CreateEmployeeRequest,
@@ -95,7 +105,7 @@ import {
 import type { z } from "zod";
 import type { ApiClient } from "./client";
 import { ApiClientError } from "./errors";
-import { createChatStream } from "./stream";
+import { createChatStream, createEventStream } from "./stream";
 
 /**
  * Typed API calls. Every response is validated against the shared contract,
@@ -423,6 +433,109 @@ export function createApi(client: ApiClient) {
       remove: async (workspaceId: string, connectionId: string): Promise<void> => {
         await http.delete(`/workspaces/${workspaceId}/connectors/${connectionId}`);
       },
+    },
+    conversations: {
+      ...createEventStream(client),
+      list: async (workspaceId: string): Promise<Conversation[]> =>
+        parse(
+          conversationListResponseSchema,
+          (await http.get(`/workspaces/${workspaceId}/conversations`)).data,
+        ).conversations,
+      get: async (workspaceId: string, conversationId: string): Promise<Conversation> =>
+        parse(
+          conversationSchema,
+          (await http.get(`/workspaces/${workspaceId}/conversations/${conversationId}`)).data,
+        ),
+      createChannel: async (
+        workspaceId: string,
+        input: CreateChannelRequest,
+      ): Promise<Conversation> =>
+        parse(
+          conversationSchema,
+          (await http.post(`/workspaces/${workspaceId}/conversations`, input)).data,
+        ),
+      updateChannel: async (
+        workspaceId: string,
+        conversationId: string,
+        input: UpdateChannelRequest,
+      ): Promise<Conversation> =>
+        parse(
+          conversationSchema,
+          (await http.patch(`/workspaces/${workspaceId}/conversations/${conversationId}`, input))
+            .data,
+        ),
+      remove: async (workspaceId: string, conversationId: string): Promise<void> => {
+        await http.delete(`/workspaces/${workspaceId}/conversations/${conversationId}`);
+      },
+      addEmployees: async (
+        workspaceId: string,
+        conversationId: string,
+        employeeIds: string[],
+      ): Promise<Conversation> =>
+        parse(
+          conversationSchema,
+          (
+            await http.post(
+              `/workspaces/${workspaceId}/conversations/${conversationId}/employees`,
+              {
+                employeeIds,
+              },
+            )
+          ).data,
+        ),
+      /** Opens (creating if needed) your DM with an employee. */
+      openDm: async (workspaceId: string, employeeId: string): Promise<Conversation> =>
+        parse(
+          conversationSchema,
+          (await http.post(`/workspaces/${workspaceId}/conversations/dm`, { employeeId })).data,
+        ),
+      messages: async (
+        workspaceId: string,
+        conversationId: string,
+        query: MessagePageQuery = {},
+      ): Promise<MessagePageResponse> =>
+        parse(
+          messagePageResponseSchema,
+          (
+            await http.get(`/workspaces/${workspaceId}/conversations/${conversationId}/messages`, {
+              params: query,
+            })
+          ).data,
+        ),
+      post: async (
+        workspaceId: string,
+        conversationId: string,
+        content: string,
+        parentId: string | null = null,
+      ): Promise<ConversationMessage> =>
+        parse(
+          conversationMessageSchema,
+          (
+            await http.post(`/workspaces/${workspaceId}/conversations/${conversationId}/messages`, {
+              content,
+              parentId,
+            })
+          ).data,
+        ),
+      markRead: async (workspaceId: string, conversationId: string): Promise<void> => {
+        await http.post(`/workspaces/${workspaceId}/conversations/${conversationId}/read`);
+      },
+      decide: async (
+        workspaceId: string,
+        conversationId: string,
+        messageId: string,
+        callId: string,
+        approved: boolean,
+      ): Promise<ConversationMessage> =>
+        parse(
+          conversationMessageSchema,
+          (
+            await http.post(
+              `/workspaces/${workspaceId}/conversations/${conversationId}/messages/${messageId}/decision`,
+              { callId, approved },
+            )
+          ).data,
+        ),
     },
     employees: {
       list: async (workspaceId: string): Promise<EmployeeListResponse> =>

@@ -26,6 +26,7 @@ import { configFromEnv } from "./config/config";
 import { envSchema } from "./config/env";
 import { createCheck } from "./services/health.checks";
 import { createRedisClient } from "./config/redis";
+import { createRedisEventBus } from "./lib/events";
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -63,6 +64,11 @@ const spend = createSpendGuard({
 });
 // Embeddings and search results are cached in the cache Redis (failing open).
 const cache = redisKeyValueCache(redisCache, { prefix: "hivemind:" });
+const events = createRedisEventBus({
+  publisher: redisCache,
+  subscriber: createRedisClient(env.REDIS_CACHE_URL, "events", logger),
+  logger,
+});
 // Models come from the saved registry when there is one, else models.json.
 const registry = createLiveModelRegistry(readModelsConfig(env.AI_MODELS_FILE));
 await syncLiveRegistry({
@@ -142,6 +148,8 @@ const app = createApp({
     webOrigin: env.WEB_ORIGIN[0]!,
     allowPrivate: env.CONNECTORS_ALLOW_PRIVATE_NETWORKS,
   },
+  // Live updates reach every API instance through Redis pub/sub.
+  events,
   // Shared counters, so limits hold across every API instance.
   rateLimitStoreFactory: (name) =>
     new RedisStore({
@@ -175,6 +183,10 @@ async function shutdown(signal: string): Promise<void> {
   }, SHUTDOWN_TIMEOUT_MS);
   forceExit.unref();
 
+  // Live-update streams never finish on their own: give normal requests a
+  // moment, then close whatever is still open.
+  const closeLeftovers = setTimeout(() => server.closeAllConnections(), 2_000);
+  closeLeftovers.unref();
   await new Promise<void>((resolve) => server.close(() => resolve()));
   await Promise.allSettled([
     database.close(),
@@ -182,6 +194,7 @@ async function shutdown(signal: string): Promise<void> {
     redisQueue.quit(),
     memoryQueue.close(),
     rateLimitRedis.quit(),
+    events.close(),
   ]);
   logger.info("Shutdown complete");
   process.exit(0);

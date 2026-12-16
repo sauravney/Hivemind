@@ -4,6 +4,8 @@ import {
   type ChatEvent,
   type SendMessageRequest,
   type ToolDecisionRequest,
+  type WorkspaceEvent,
+  workspaceEventSchema,
 } from "@hivemind/contracts";
 import { createParser } from "eventsource-parser";
 import type { ApiClient } from "./client";
@@ -110,5 +112,77 @@ export function createChatStream(client: ApiClient) {
         { approved } satisfies ToolDecisionRequest,
         options,
       ),
+  };
+}
+
+/**
+ * Listens to a company's live events (new messages, employees typing,
+ * conversation changes) until `signal` aborts. Reconnects with backoff when
+ * the connection drops, refreshing the session on a 401. `onReconnect` runs
+ * after each reconnection, so callers can refetch anything missed.
+ */
+export function createEventStream(client: ApiClient) {
+  return {
+    listen: async (
+      workspaceId: string,
+      {
+        signal,
+        onEvent,
+        onReconnect,
+      }: {
+        signal: AbortSignal;
+        onEvent: (event: WorkspaceEvent) => void;
+        onReconnect?: () => void;
+      },
+    ): Promise<void> => {
+      let attempt = 0;
+      let connectedBefore = false;
+      while (!signal.aborted) {
+        try {
+          const open = () => {
+            const token = client.getAccessToken();
+            return fetch(`${client.baseURL}/workspaces/${workspaceId}/events`, {
+              credentials: "include",
+              headers: {
+                Accept: "text/event-stream",
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
+              signal,
+            });
+          };
+          let response = await open();
+          if (response.status === 401) {
+            await client.refreshSession();
+            response = await open();
+          }
+          if (response.status === 401 || response.status === 404) return;
+          if (!response.ok || !response.body) throw new Error(`Events failed (${response.status})`);
+          if (connectedBefore) onReconnect?.();
+          connectedBefore = true;
+          attempt = 0;
+          const parser = createParser({
+            onEvent: (message) => {
+              const event = workspaceEventSchema.safeParse(JSON.parse(message.data));
+              if (event.success) onEvent(event.data);
+            },
+          });
+          const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            parser.feed(value);
+          }
+        } catch (error) {
+          if (signal.aborted) return;
+          if (error instanceof ApiClientError && error.status === 401) {
+            client.onSessionExpired();
+            return;
+          }
+        }
+        attempt += 1;
+        const delay = Math.min(30_000, 1_000 * 2 ** Math.min(attempt, 5));
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
+    },
   };
 }

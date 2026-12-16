@@ -1,6 +1,12 @@
 "use client";
 
-import { useAddDefaultTeam, useEmployees, useUpdateEmployee } from "@/lib/api-client/react";
+import {
+  useAddDefaultTeam,
+  useEmployees,
+  useOpenDm,
+  useUpdateEmployee,
+} from "@/lib/api-client/react";
+import { useRouter } from "next/navigation";
 import type { Employee } from "@hivemind/contracts";
 import { Button, cn, Dialog, DialogClose, DialogContent, Spinner } from "@/components/ui";
 import { Plus } from "lucide-react";
@@ -19,6 +25,8 @@ export default function TeamPage() {
   const query = useEmployees(current?.id);
   const update = useUpdateEmployee(current?.id ?? "");
   const addDefault = useAddDefaultTeam(current?.id ?? "");
+  const openDm = useOpenDm(current?.id ?? "");
+  const router = useRouter();
   const [selectedId, setSelectedId] = useState<string>();
   const [editing, setEditing] = useState<Editing>();
   const [lettingGo, setLettingGo] = useState<Employee>();
@@ -123,6 +131,9 @@ export default function TeamPage() {
                 onEdit={() => setEditing({ employee: selected })}
                 onHireReport={() => setEditing({ managerId: selected.id })}
                 onLetGo={() => setLettingGo(selected)}
+                onMessage={() =>
+                  openDm.mutate(selected.id, { onSuccess: (dm) => router.push(`/c/${dm.id}`) })
+                }
                 onBringBack={() =>
                   update.mutate({ employeeId: selected.id, input: { active: true } })
                 }

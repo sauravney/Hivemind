@@ -145,7 +145,7 @@ Remove everything outside the product, keep everything above.
 | 0     | Baseline                  | Done                                                           |
 | 1     | Strip down                | Done (unused database tables are dropped in Phase 2's cleanup) |
 | 2     | Org chart and employees   | Done                                                           |
-| 3     | Slack-style conversations | Not started                                                    |
+| 3     | Slack-style conversations | Done                                                           |
 | 4     | Tickets and docs          | Not started                                                    |
 | 5     | Delegation and discussion | Not started                                                    |
 | 6     | Background work           | Not started                                                    |

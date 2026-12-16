@@ -2,7 +2,7 @@
 
 Run a company of AI employees. Hivemind is becoming a Slack-like workspace where AI employees sit in an org chart, talk with you in channels and DMs, discuss with each other, create and work through tickets, and write docs. Anything risky waits for your approval.
 
-> **Status:** being rebuilt from an AI team workspace into the AI company product, in 8 phases. Phases 1 (strip down) and 2 (org chart and employees) are done; see the [plan](docs/PLAN.md).
+> **Status:** being rebuilt from an AI team workspace into the AI company product, in 8 phases. Phases 1 (strip down), 2 (org chart and employees), and 3 (channels and DMs) are done; see the [plan](docs/PLAN.md).
 
 ## Screenshots
 
@@ -13,6 +13,7 @@ Run a company of AI employees. Hivemind is becoming a Slack-like workspace where
 ## What it does today
 
 - **Run a team of AI employees**: every company starts with a CEO, CTO, CMO, CFO, COO, and a specialist under each, shown as an org chart. Hire, edit, move, and let people go; each has a persona, a playbook, allowed tools, and their own memory.
+- **Talk to them like in Slack**: every company starts with `#general` and a DM with the CEO. Create channels, DM any employee, `@mention` up to three in a message, and reply in threads. Employees answer as themselves with their own tools and memory, ask before risky actions, and replies, unread counts, and approvals arrive live in every open tab.
 - **Chat** with streaming answers and a model picker across providers, with every model call capped, moderated, and recorded in a usage ledger.
 - **Answer from your documents**: uploads go straight to S3, a worker indexes them, and hybrid search plus reranking finds the passages. Answers cite them inline.
 - **Use tools and ask first**: the assistant searches documents, calculates, and creates or deletes documents. Anything that changes the workspace waits for Allow or Decline, and a pending question survives reloads and restarts.
@@ -23,7 +24,7 @@ Run a company of AI employees. Hivemind is becoming a Slack-like workspace where
 
 ## Coming next
 
-Slack-style channels and DMs where you talk to employees, tickets and docs, delegation down the org chart, and employees that keep working in the background. The order and details are in [docs/PLAN.md](docs/PLAN.md).
+Tickets and docs, delegation down the org chart, and employees that keep working in the background. The order and details are in [docs/PLAN.md](docs/PLAN.md).
 
 ## Architecture
 

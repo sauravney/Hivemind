@@ -2,7 +2,7 @@
 
 import type { Employee } from "@hivemind/contracts";
 import { Button } from "@/components/ui";
-import { Pencil, UserMinus, UserPlus, X } from "lucide-react";
+import { MessageSquare, Pencil, UserMinus, UserPlus, X } from "lucide-react";
 import { EmployeeAvatar } from "./employee-avatar";
 
 const TOOL_NAMES: Record<string, string> = {
@@ -25,6 +25,7 @@ export function EmployeeProfile({
   onHireReport,
   onLetGo,
   onBringBack,
+  onMessage,
 }: {
   employee: Employee;
   employees: Employee[];
@@ -35,6 +36,7 @@ export function EmployeeProfile({
   onHireReport: () => void;
   onLetGo: () => void;
   onBringBack: () => void;
+  onMessage?: () => void;
 }) {
   const manager = employees.find((person) => person.id === employee.managerId);
   const reports = employees.filter((person) => person.active && person.managerId === employee.id);
@@ -69,8 +71,16 @@ export function EmployeeProfile({
         </button>
       </div>
 
+      {employee.active && onMessage ? (
+        <div className="mt-4">
+          <Button size="sm" className="gap-1.5" onClick={onMessage}>
+            <MessageSquare className="size-3.5" aria-hidden="true" />
+            Message {employee.name}
+          </Button>
+        </div>
+      ) : null}
       {canManage ? (
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           {employee.active ? (
             <>
               <Button variant="secondary" size="sm" className="gap-1.5" onClick={onEdit}>
