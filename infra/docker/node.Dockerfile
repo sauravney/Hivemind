@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1.7
 # One Dockerfile for every Node service (api, worker, migrate).
-#   PACKAGE      workspace package name, e.g. @hivemind/api
-#   ENTRY        bundled entry file inside the package, e.g. dist/server.mjs,
-#                plus any arguments (the voice agent's is "dist/main.mjs start")
+#   PACKAGE      workspace package name: @hivemind/backend
+#   ENTRY        bundled entry file inside the package, plus any arguments:
+#                dist/server.mjs (api), dist/worker.mjs (worker), dist/migrate.mjs (migrate)
 #   NODE_IMAGE   base image; Alpine unless a service needs glibc
 #   SYSTEM_PACKAGES  extra OS packages for the runtime image, e.g. ffmpeg for the worker
 

@@ -45,40 +45,47 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Key choices and why: [d
 
 ## Tech stack
 
-| Area           | Choice                                                          |
-| -------------- | --------------------------------------------------------------- |
-| Monorepo       | Turborepo, pnpm workspaces, TypeScript (strict, ESM)            |
-| Frontend       | Next.js, React, Tailwind CSS, TanStack Query, Zustand           |
-| Backend        | Express 5, Zod, Drizzle ORM                                     |
-| AI             | LangChain, LangGraph, Vercel AI Gateway, AI SDK                 |
-| Data           | PostgreSQL, Qdrant, Redis (cache and queue), S3                 |
-| Jobs           | BullMQ, SQS                                                     |
-| Quality        | Vitest, Supertest, Playwright, ESLint, Prettier, GitHub Actions |
-| Infrastructure | Docker, Amazon ECR, EC2                                         |
+| Area           | Choice                                                                               |
+| -------------- | ------------------------------------------------------------------------------------ |
+| Repo           | frontend/ + backend/ + shared/, pnpm workspaces, Turborepo, TypeScript (strict, ESM) |
+| Frontend       | Next.js, React, Tailwind CSS, TanStack Query, Zustand                                |
+| Backend        | Express 5, Zod, Drizzle ORM                                                          |
+| AI             | LangChain, LangGraph, Vercel AI Gateway, AI SDK                                      |
+| Data           | PostgreSQL, Qdrant, Redis (cache and queue), S3                                      |
+| Jobs           | BullMQ, SQS                                                                          |
+| Quality        | Vitest, Supertest, Playwright, ESLint, Prettier, GitHub Actions                      |
+| Infrastructure | Docker, Amazon ECR, EC2                                                              |
 
 ## Repository layout
 
 ```text
-apps/
-  web/          Next.js user app
-  api/          Express 5 API
-  worker/       Background jobs and upload events
-packages/
-  config/       tsconfig presets, env loading and validation
-  logger/       Structured logging with secret redaction
-  contracts/    Zod schemas shared by frontend and backend
-  db/           Drizzle schema, migrations, database client
-  queue/        Queue names, job schemas, Redis connection
-  ai/           Model gateway, registry, spend caps, moderation, ledger, RAG, agents, skills
-  storage/      S3 files, SQS upload events, object key layout
-  memory/       Summary, long-term, and episodic memory, and the memory job
-  mcp/          MCP client for connectors (OAuth, encrypted credentials, URL guard)
-  api-client/   axios client with token refresh, typed endpoints, query hooks
-  ui/           Shared React components and the Hivemind mark
-infra/docker/   Dockerfiles and local data services
-infra/deploy/   Production Compose stack, Caddy, deploy script
-infra/aws/      AWS setup guide, IAM policies, EC2 bootstrap
-docs/           Plan, architecture, decisions, roadmap, backlog
+frontend/                Next.js user app (@hivemind/frontend)
+  src/app/               Routes: (marketing) public pages, (app) the signed-in app
+  src/components/        Feature components; ui/ is the UI kit
+  src/hooks/             React hooks
+  src/lib/               Stores, helpers, api-client/ (axios, SSE, query hooks)
+  e2e/                   Playwright tests
+backend/                 Express 5 API and worker (@hivemind/backend)
+  src/server.ts          API entry point
+  src/worker.ts          Worker entry point (BullMQ jobs, SQS upload events)
+  src/config/            Env loading and validation, app config, Redis clients
+  src/routes/            One router per feature
+  src/controllers/       Request in, response out
+  src/services/          Business logic
+  src/repositories/      Database access
+  src/middlewares/       Auth, rate limits, logging, errors
+  src/utils/             Errors, mailer, audit, tokens, passwords
+  src/db/                Drizzle schema and database client
+  src/workers/           Job processors and upload ingestion
+  src/lib/               ai, memory, queue, storage, mcp, logger
+  src/scripts/           migrate, grant-admin
+  migrations/            SQL migrations
+  tests/                 API integration tests
+shared/contracts/        Zod schemas shared by frontend and backend (@hivemind/contracts)
+infra/docker/            Dockerfiles and local data services
+infra/deploy/            Production Compose stack, Caddy, deploy script
+infra/aws/               AWS setup guide, IAM policies, EC2 bootstrap
+docs/                    Plan, architecture, decisions, roadmap, backlog
 ```
 
 ## Getting started
@@ -90,13 +97,13 @@ pnpm install
 cp .env.example .env
 pnpm infra:up        # Postgres, Redis x2, Qdrant, S3 and SQS emulators
 pnpm db:migrate      # apply migrations and set up the app database role
-pnpm dev             # web :3000, api :4000, worker
+pnpm dev             # frontend :3000, api :4000, worker
 ```
 
 AI features need an [AI Gateway](https://vercel.com/ai-gateway) key in `AI_GATEWAY_API_KEY`. To work offline, run the mock gateway and point the API at it:
 
 ```bash
-pnpm --filter @hivemind/ai mock-gateway   # then set AI_GATEWAY_API_KEY=mock and AI_GATEWAY_URL=http://127.0.0.1:4300/v1
+pnpm mock-gateway   # then set AI_GATEWAY_API_KEY=mock and AI_GATEWAY_URL=http://127.0.0.1:4300/v1
 ```
 
 Check that everything is connected:

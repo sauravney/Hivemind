@@ -15,7 +15,7 @@ export default tseslint.config(
       "**/next-env.d.ts",
       "**/playwright-report/**",
       "**/test-results/**",
-      "packages/db/migrations/**",
+      "backend/migrations/**",
     ],
   },
   js.configs.recommended,
@@ -34,7 +34,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["apps/web/**/*.{ts,tsx}", "packages/ui/**/*.{ts,tsx}", "packages/api-client/**/*.tsx"],
+    files: ["frontend/**/*.{ts,tsx}"],
     languageOptions: {
       globals: { ...globals.browser },
     },
@@ -46,12 +46,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ["apps/web/**/*.{ts,tsx}"],
+    files: ["frontend/**/*.{ts,tsx}"],
     plugins: {
       "@next/next": nextPlugin,
     },
     settings: {
-      next: { rootDir: ["apps/web"] },
+      next: { rootDir: ["frontend"] },
     },
     rules: {
       ...nextPlugin.configs.recommended.rules,
