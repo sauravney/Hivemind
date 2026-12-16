@@ -51,10 +51,10 @@ describe("buildEmployeePrompt", () => {
     active,
   });
   const team = [
-    person("ceo", "Maya", "CEO", null),
+    person("ceo", "Ananya", "CEO", null),
     person("cto", "Arjun", "CTO", "ceo"),
-    person("cmo", "Sofia", "CMO", "ceo"),
-    person("eng", "Kai", "Engineer", "cto"),
+    person("cmo", "Meera", "CMO", "ceo"),
+    person("eng", "Rohan", "Engineer", "cto"),
     person("old", "Gone", "Former engineer", "cto", false),
   ];
 
@@ -66,9 +66,9 @@ describe("buildEmployeePrompt", () => {
       userName: "Sam",
     });
     expect(prompt).toContain("You are Arjun, the CTO in Team at Acme");
-    expect(prompt).toContain("You report to Maya (CEO).");
-    expect(prompt).toContain("Your direct reports: Kai (Engineer).");
-    expect(prompt).toContain("Your peers: Sofia (CMO).");
+    expect(prompt).toContain("You report to Ananya (CEO).");
+    expect(prompt).toContain("Your direct reports: Rohan (Engineer).");
+    expect(prompt).toContain("Your peers: Meera (CMO).");
     expect(prompt).toContain("talking with Sam");
     expect(prompt).toContain("PERSONA-TEXT");
     expect(prompt).toContain("PLAYBOOK-TEXT");

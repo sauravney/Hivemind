@@ -75,7 +75,11 @@ describe("conversations", () => {
     expect(general).toMatchObject({ name: "general", isPrivate: false });
     expect(general.employeeIds).toHaveLength(team.length);
     const dm = list.find((c) => c.kind === "dm")!;
-    expect(dm).toMatchObject({ name: "Maya", employeeId: named(team, "Maya").id, isPrivate: true });
+    expect(dm).toMatchObject({
+      name: "Ananya",
+      employeeId: named(team, "Ananya").id,
+      isPrivate: true,
+    });
   });
 
   it("gets a reply from the employee in a DM, as themselves", async () => {
@@ -88,7 +92,7 @@ describe("conversations", () => {
     const messages = await messagesOf(user, base, dm.id);
     expect(messages).toHaveLength(2);
     const reply = messages[1]!;
-    expect(reply.author).toMatchObject({ type: "employee", name: "Maya" });
+    expect(reply.author).toMatchObject({ type: "employee", name: "Ananya" });
     expect(reply.status).toBe("complete");
     // The employee sees who said what.
     expect(reply.content).toContain("What should we focus on this quarter?");
@@ -103,10 +107,10 @@ describe("conversations", () => {
     await idle();
     expect(await messagesOf(user, base, general.id)).toHaveLength(1);
 
-    await post(user, base, general.id, "@Arjun and @sofia, what do you think of the launch plan?");
+    await post(user, base, general.id, "@Arjun and @meera, what do you think of the launch plan?");
     await idle();
     const messages = await messagesOf(user, base, general.id);
-    expect(messages.slice(2).map((m) => m.author.name)).toEqual(["Arjun", "Sofia"]);
+    expect(messages.slice(2).map((m) => m.author.name)).toEqual(["Arjun", "Meera"]);
     expect(messages.every((m) => m.status === "complete")).toBe(true);
 
     // Mentioning someone new to a channel adds them.
@@ -116,24 +120,24 @@ describe("conversations", () => {
       .send({ name: "Launch Plans", topic: "Q3 launch" });
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ name: "launch-plans", employeeIds: [] });
-    await post(user, base, created.body.id, "@Kai can you estimate the build?");
+    await post(user, base, created.body.id, "@Rohan can you estimate the build?");
     await idle();
     const updated = await request(app).get(`${base}/${created.body.id}`).set(as(user));
-    expect(updated.body.employeeIds).toEqual([named(team, "Kai").id]);
+    expect(updated.body.employeeIds).toEqual([named(team, "Rohan").id]);
   });
 
   it("replies in threads, and the one employee in a thread answers without a mention", async () => {
     const { user, base } = await setup();
     const general = (await conversationsOf(user, base)).find((c) => c.kind === "channel")!;
-    await post(user, base, general.id, "@Daniel how much runway do we have?");
+    await post(user, base, general.id, "@Vikram how much runway do we have?");
     await idle();
     const answer = (await messagesOf(user, base, general.id))[1]!;
-    expect(answer.author.name).toBe("Daniel");
+    expect(answer.author.name).toBe("Vikram");
 
     await post(user, base, general.id, "And if we hire two engineers?", answer.id);
     await idle();
     const thread = await messagesOf(user, base, general.id, answer.id);
-    expect(thread.map((m) => m.author.name)).toEqual(["Daniel", expect.any(String), "Daniel"]);
+    expect(thread.map((m) => m.author.name)).toEqual(["Vikram", expect.any(String), "Vikram"]);
     expect(thread[2]!.parentId).toBe(answer.id);
     // Thread replies stay out of the main conversation, which shows the count.
     const main = await messagesOf(user, base, general.id);
@@ -189,7 +193,7 @@ describe("conversations", () => {
     const secret = await request(app)
       .post(base)
       .set(as(user))
-      .send({ name: "leadership", isPrivate: true, employeeIds: [named(team, "Maya").id] });
+      .send({ name: "leadership", isPrivate: true, employeeIds: [named(team, "Ananya").id] });
     expect(secret.status).toBe(201);
 
     const seen = await conversationsOf(member, base);
@@ -203,13 +207,13 @@ describe("conversations", () => {
     const own = await request(app)
       .post(`${base}/dm`)
       .set(as(member))
-      .send({ employeeId: named(team, "Maya").id });
+      .send({ employeeId: named(team, "Ananya").id });
     expect(own.status).toBe(200);
     expect(own.body.id).not.toBe(ownerDm.id);
     const reopened = await request(app)
       .post(`${base}/dm`)
       .set(as(member))
-      .send({ employeeId: named(team, "Maya").id });
+      .send({ employeeId: named(team, "Ananya").id });
     expect(reopened.body.id).toBe(own.body.id);
 
     const outsider = await signUp(app);
