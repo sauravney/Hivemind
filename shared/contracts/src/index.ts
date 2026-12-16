@@ -12,3 +12,4 @@ export * from "./memory";
 export * from "./members";
 export * from "./paging";
 export * from "./policies";
+export * from "./employees";

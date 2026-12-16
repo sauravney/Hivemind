@@ -37,18 +37,6 @@ export const toolCallSchema = z.object({
   description: z.string().optional(),
   summary: z.string().optional(),
   error: z.string().optional(),
-  /** Media the tool made, shown under the reply. */
-  media: z
-    .array(
-      z.object({
-        kind: z.enum(["image", "video"]),
-        id: z.string(),
-        width: z.number().optional(),
-        height: z.number().optional(),
-        alt: z.string().optional(),
-      }),
-    )
-    .optional(),
   /** Something the tool saved that the reply offers to undo. */
   undo: z.object({ kind: z.literal("memory"), id: z.string() }).optional(),
 });
@@ -87,8 +75,6 @@ export const messageSchema = z.object({
   toolCalls: z.array(toolCallSchema).default([]),
   activity: z.array(activityItemSchema).default([]),
   agentMode: agentModeSchema.nullable().default(null),
-  /** Set when the message was spoken in a voice conversation. */
-  voiceSessionId: z.uuid().nullable().default(null),
   /** For an edited or retried user message: which of its versions this is, of how many. */
   versions: z.object({ index: z.number().int(), count: z.number().int() }).nullable().default(null),
 });

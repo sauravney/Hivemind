@@ -334,6 +334,15 @@ flowchart TB
 - Endpoints: `GET|POST /workspaces/:workspaceId/skills`, `PATCH|DELETE …/skills/:skillId`. Saving moderates the text; names are unique per workspace and can't match a built-in one.
 - The web app's Skills page lists workspace and built-in skills, with a switch to turn each workspace skill on or off.
 
+## Employees
+
+- AI employees (`employees`) belong to a company (workspace) and form an org chart through `manager_id`. Each has a name (unique per company, ignoring case, for @mentions), title, department, persona, playbook, optional model, allowed tools (`EMPLOYEE_TOOLS`), and avatar colour.
+- Every new company gets the default team (`backend/src/services/employees.defaults.ts`), added in the same transaction that creates the workspace. Companies with nobody employed can add it later with `POST …/employees/default-team`.
+- Every member can see employees; owners and admins hire, edit, move, and let go, enforced by row-level security (`0037_employee_policies.sql`; the manager check goes through `app.employee_workspace` so the policy doesn't query its own table).
+- The service refuses moves that would create a loop (`hierarchyProblem`), managers from another company or who were let go, unknown models, and more than 50 employees. Letting someone go keeps their row (`active = false`) so past work keeps its author, and moves their reports up to their manager.
+- `buildEmployeePrompt` (`employees.profile.ts`) turns an employee into the system prompt they work under: identity, manager, reports, peers, colleagues, persona, playbook, and ground rules. Phase 3's reply engine uses it.
+- Endpoints: `GET|POST /workspaces/:workspaceId/employees`, `GET|PATCH …/employees/:employeeId` (PATCH also moves, lets go, and brings back), `POST …/employees/default-team`. The web app's Team page shows the chart, a profile panel, and the hire and edit form.
+
 ## Connectors (MCP client)
 
 ```mermaid
@@ -369,6 +378,7 @@ flowchart LR
   episodes --> tool["search_past_chats tool"]
 ```
 
+- Each AI employee keeps their own long-term memories (`memories.employee_id`); rows without one belong to the general assistant. A `MemoryActor` with `employeeId` reads and writes only that employee's set, and a memory job carries the employee of the conversation.
 - `backend/src/lib/memory` holds the store, the summarizer and extractor (utility model), the episode index, the memory tools, and `processThreadMemory`, which the worker runs for each `memory` job.
 - Replies include up to 60 memories and the thread summary in the system prompt, and offer `remember` and `search_past_chats` when the user's settings allow.
 - Endpoints: `GET /workspaces/:workspaceId/memory`, `PUT …/memory/settings`, `POST|DELETE …/memory/memories`, `PATCH|DELETE …/memory/memories/:memoryId`. Settings has a Memory section for all of it.

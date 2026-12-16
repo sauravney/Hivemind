@@ -417,8 +417,6 @@ export function createMembersService({
               eq(workspaceMembers.userId, targetUserId),
             ),
           );
-        // Their tokens and connected apps go too, so rejoining starts fresh.
-        await tx.execute(sql`SELECT app.revoke_member_access(${workspaceId}, ${targetUserId})`);
       });
       await onMembershipChange(workspaceId);
       await audit.record({

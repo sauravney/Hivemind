@@ -59,7 +59,7 @@ export interface AuthServiceDependencies {
 }
 
 /** How the first sign-in step was passed, for the audit log. */
-export type SignInMethod = "password" | "google" | "github" | "phone";
+export type SignInMethod = "password";
 
 /** Login either signs in, or asks for the second factor first. */
 export type LoginOutcome =

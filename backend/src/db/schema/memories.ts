@@ -9,6 +9,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { threads } from "./chat";
+import { employees } from "./employees";
 import { users } from "./users";
 import { workspaces } from "./workspaces";
 
@@ -17,7 +18,8 @@ export const memorySource = pgEnum("memory_source", ["chat", "user", "tool"]);
 /**
  * Long-term memory: short facts about a user that Hivemind keeps across chats
  * in one workspace (their role, projects, preferences). Private to the user,
- * who can see, edit, and delete every one (RLS in 0012_memory.sql).
+ * who can see, edit, and delete every one (RLS in 0012_memory.sql). Each AI
+ * employee keeps its own set (`employee_id`); null is the general assistant's.
  */
 export const memories = pgTable(
   "memories",
@@ -29,6 +31,8 @@ export const memories = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    /** The AI employee who remembers this; null for the general assistant. */
+    employeeId: uuid("employee_id").references(() => employees.id, { onDelete: "cascade" }),
     content: text("content").notNull(),
     /** chat: noticed after a reply; tool: the agent was asked to remember; user: typed in Settings. */
     source: memorySource("source").notNull(),
@@ -39,7 +43,10 @@ export const memories = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (table) => [index("memories_owner_idx").on(table.userId, table.workspaceId, table.updatedAt)],
+  (table) => [
+    index("memories_owner_idx").on(table.userId, table.workspaceId, table.updatedAt),
+    index("memories_employee_idx").on(table.employeeId),
+  ],
 );
 
 /** Whether Hivemind remembers things and searches past chats, per user and workspace. */

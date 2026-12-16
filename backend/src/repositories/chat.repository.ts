@@ -55,7 +55,6 @@ export function toMessage(row: MessageRow, files: AttachmentMeta[] = []): ChatMe
     toolCalls: row.toolCalls,
     activity: row.activity,
     agentMode: (row.agentMode as ChatMessage["agentMode"]) ?? null,
-    voiceSessionId: row.voiceSessionId ?? null,
     versions:
       row.versionCount && row.versionCount > 1
         ? { index: row.versionIndex ?? row.versionCount, count: row.versionCount }

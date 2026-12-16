@@ -23,7 +23,7 @@ export interface CreateRateLimiterOptions extends RateLimitRule {
   key?: (req: Request, ip: string) => string | undefined;
 }
 
-/** A stable, short hash for limiter keys, so Redis never stores emails or phone numbers. */
+/** A stable, short hash for limiter keys, so Redis never stores email addresses. */
 export function hashedKey(value: string): string {
   return createHash("sha256").update(value).digest("hex").slice(0, 32);
 }
@@ -32,12 +32,6 @@ export function hashedKey(value: string): string {
 export function emailKey(req: Request): string | undefined {
   const email: unknown = req.body?.email;
   return typeof email === "string" ? hashedKey(email.trim().toLowerCase()) : undefined;
-}
-
-/** The hashed phone number in a request body, if it has one. */
-export function phoneKey(req: Request): string | undefined {
-  const phone: unknown = req.body?.phone;
-  return typeof phone === "string" ? hashedKey(phone.replace(/[^\d+]/g, "")) : undefined;
 }
 
 /** The signed-in user, for limits that follow a person across IPs. */

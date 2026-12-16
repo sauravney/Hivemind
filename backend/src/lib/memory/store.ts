@@ -11,12 +11,14 @@ import {
   type MemoryRow,
   type WorkspaceMemoryRow,
 } from "../../db";
-import { and, asc, count, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
 import type { MemoryUpdates } from "./model";
 
 export interface MemoryActor {
   userId: string;
   workspaceId: string;
+  /** Whose memories: an AI employee's own, or (null or absent) the general assistant's. */
+  employeeId?: string | null;
 }
 
 export interface MemorySettingsValue {
@@ -44,7 +46,11 @@ export class MemoryLimitError extends Error {
 /** Memory data access. Everything runs as the user, under row-level security. */
 export function createMemoryStore(db: Database) {
   const owner = (actor: MemoryActor) =>
-    and(eq(memories.userId, actor.userId), eq(memories.workspaceId, actor.workspaceId));
+    and(
+      eq(memories.userId, actor.userId),
+      eq(memories.workspaceId, actor.workspaceId),
+      actor.employeeId ? eq(memories.employeeId, actor.employeeId) : isNull(memories.employeeId),
+    );
 
   const teamOf = (actor: MemoryActor) => eq(workspaceMemories.workspaceId, actor.workspaceId);
 
@@ -191,6 +197,7 @@ export function createMemoryStore(db: Database) {
           .values({
             workspaceId: actor.workspaceId,
             userId: actor.userId,
+            employeeId: actor.employeeId ?? null,
             content: value.content,
             source: value.source,
             sourceThreadId: value.sourceThreadId ?? null,
@@ -244,6 +251,7 @@ export function createMemoryStore(db: Database) {
             added.map((content) => ({
               workspaceId: actor.workspaceId,
               userId: actor.userId,
+              employeeId: actor.employeeId ?? null,
               content,
               source: "chat" as const,
               sourceThreadId,

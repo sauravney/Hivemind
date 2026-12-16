@@ -10,16 +10,6 @@ export interface ToolRunContext {
   signal: AbortSignal;
 }
 
-/** Media a tool made, shown with the reply (e.g. a generated image). */
-export interface ToolMedia {
-  kind: "image" | "video";
-  id: string;
-  width?: number;
-  height?: number;
-  /** What it shows, for screen readers. */
-  alt?: string;
-}
-
 /** A change a tool made that the reply offers to undo. */
 export interface ToolUndo {
   kind: "memory";
@@ -31,8 +21,6 @@ export interface ToolOutput {
   content: string;
   /** A short line for the interface, e.g. "Found 4 passages". */
   summary: string;
-  /** Media to show under the reply. */
-  media?: ToolMedia[];
   /** Something the tool saved that the user can undo from the reply (e.g. a new memory). */
   undo?: ToolUndo;
   /** Extra data for the interface or the caller, e.g. citations. Not shown to the model. */

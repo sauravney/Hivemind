@@ -32,6 +32,8 @@ export const jobSchemas = {
       workspaceId: z.uuid(),
       userId: z.uuid(),
       threadId: z.uuid(),
+      /** Set when the conversation was with an AI employee: memories go to them. */
+      employeeId: z.uuid().nullable().optional(),
     }),
   },
 } as const;

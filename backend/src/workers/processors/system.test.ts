@@ -34,17 +34,11 @@ describe("processSystemJob", () => {
   it("runs maintenance and reports what it cleaned up", async () => {
     const report = {
       refreshTokensDeleted: 3,
-      accessTokensDeleted: 0,
       waitingRunsExpired: 1,
       agentRunsDeleted: 2,
       oauthStatesCleared: 0,
       signupsDeleted: 0,
       passwordResetsDeleted: 0,
-      loginTicketsDeleted: 0,
-      phoneCodesDeleted: 0,
-      oauthAuthorizationsDeleted: 0,
-      oauthAccessTokensDeleted: 0,
-      oauthGrantsDeleted: 0,
       invitationsDeleted: 0,
       auditEventsDeleted: 0,
     };

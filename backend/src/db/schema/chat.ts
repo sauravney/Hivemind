@@ -24,8 +24,6 @@ export interface MessageToolCall {
   description?: string;
   summary?: string;
   error?: string;
-  /** Media the tool made (rows in `media`), shown under the reply. */
-  media?: { kind: "image" | "video"; id: string; width?: number; height?: number; alt?: string }[];
   /** Something the tool saved that the reply offers to undo. */
   undo?: { kind: "memory"; id: string };
 }
@@ -114,8 +112,6 @@ export const messages = pgTable(
     toolCalls: jsonb("tool_calls").$type<MessageToolCall[]>().notNull().default([]),
     /** For assistant messages: how the reply was worked out (plan steps, team hand-offs, reviews). */
     activity: jsonb("activity").$type<MessageActivity[]>().notNull().default([]),
-    /** Set when the message was spoken in a voice conversation. */
-    voiceSessionId: uuid("voice_session_id"),
     /** For assistant messages: the agent mode the user picked. */
     agentMode: text("agent_mode"),
     inputTokens: integer("input_tokens"),

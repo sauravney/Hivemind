@@ -41,6 +41,8 @@ import { createInvitationLinksRouter, createMembersRouter } from "./routes/membe
 import { createMembersService } from "./services/members.service";
 import { createSkillsRouter } from "./routes/skills.routes";
 import { createSkillsService } from "./services/skills.service";
+import { createEmployeesRouter } from "./routes/employees.routes";
+import { createEmployeesService } from "./services/employees.service";
 import { createDocumentsService } from "./services/documents.service";
 import { createHealthRouter } from "./routes/health.routes";
 import { createUsageController } from "./controllers/usage.controller";
@@ -205,6 +207,7 @@ export function createApp({
   });
   const documentsController = createDocumentsController(documentsService);
   const skillsService = createSkillsService({ db, ai });
+  const employeesService = createEmployeesService({ db, ai, audit });
   const connectorsService = createConnectorsService({
     db,
     logger,
@@ -322,6 +325,10 @@ export function createApp({
   app.use(
     "/workspaces/:workspaceId/skills",
     createSkillsRouter({ service: skillsService, authenticate }),
+  );
+  app.use(
+    "/workspaces/:workspaceId/employees",
+    createEmployeesRouter({ service: employeesService, authenticate }),
   );
   app.use(
     "/workspaces/:workspaceId/connectors",

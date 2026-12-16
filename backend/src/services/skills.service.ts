@@ -119,6 +119,8 @@ export function createSkillsService({ db, ai }: { db: Database; ai: Ai }) {
   });
 
   async function moderate(actor: Actor, text: string) {
+    // Without AI the text never reaches a model; each run is moderated again anyway.
+    if (!ai.isConfigured) return;
     const result = await ai.moderator.check(
       {
         userId: actor.userId,

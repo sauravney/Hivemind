@@ -16,7 +16,6 @@ import {
   needsApproval,
   ToolError,
   type ToolDefinition,
-  type ToolMedia,
   type ToolRegistry,
   type ToolUndo,
 } from "./tools";
@@ -36,8 +35,6 @@ export interface ToolCallRecord {
   description?: string;
   summary?: string;
   error?: string;
-  /** Media the tool made, shown under the reply. */
-  media?: ToolMedia[];
   /** What the user can undo from the reply. */
   undo?: ToolUndo;
 }
@@ -327,7 +324,6 @@ async function execute(
         ...record,
         status: "completed",
         summary: output.summary,
-        ...(output.media?.length ? { media: output.media } : {}),
         ...(output.undo ? { undo: output.undo } : {}),
       },
       emit,

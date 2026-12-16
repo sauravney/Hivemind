@@ -1,6 +1,7 @@
 import type { Workspace, WorkspaceRole } from "@hivemind/contracts";
 import { workspaceMembers, workspaces, type Transaction } from "../db";
 import { and, asc, desc, eq } from "drizzle-orm";
+import { employeesRepository } from "./employees.repository";
 
 interface WorkspaceWithRole {
   id: string;
@@ -43,6 +44,8 @@ export const workspacesRepository = {
     await tx
       .insert(workspaceMembers)
       .values({ workspaceId: workspace.id, userId: values.ownerId, role: "owner" });
+    // Every company starts with the default team of AI employees.
+    await employeesRepository.seedDefaultTeam(tx, workspace.id);
     return { ...workspace, role: "owner" };
   },
 

@@ -3,6 +3,7 @@
 import { Button, cn, Sheet, Tooltip, TooltipProvider } from "@/components/ui";
 import {
   FileText,
+  Network,
   PanelLeft,
   PanelLeftClose,
   PanelLeftOpen,
@@ -24,6 +25,7 @@ import { UserMenu } from "./user-menu";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: "/team", label: "Team", icon: Network },
   { href: "/documents", label: "Documents", icon: FileText },
   { href: "/skills", label: "Skills", icon: Sparkles },
   { href: "/connectors", label: "Connectors", icon: Plug },

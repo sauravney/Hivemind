@@ -1,4 +1,10 @@
 import {
+  employeeListResponseSchema,
+  employeeSchema,
+  type CreateEmployeeRequest,
+  type Employee,
+  type EmployeeListResponse,
+  type UpdateEmployeeRequest,
   acceptInvitationResponseSchema,
   auditLogResponseSchema,
   invitationListResponseSchema,
@@ -417,6 +423,35 @@ export function createApi(client: ApiClient) {
       remove: async (workspaceId: string, connectionId: string): Promise<void> => {
         await http.delete(`/workspaces/${workspaceId}/connectors/${connectionId}`);
       },
+    },
+    employees: {
+      list: async (workspaceId: string): Promise<EmployeeListResponse> =>
+        parse(
+          employeeListResponseSchema,
+          (await http.get(`/workspaces/${workspaceId}/employees`)).data,
+        ),
+      /** Hires someone new. */
+      create: async (workspaceId: string, input: CreateEmployeeRequest): Promise<Employee> =>
+        parse(
+          employeeSchema,
+          (await http.post(`/workspaces/${workspaceId}/employees`, input)).data,
+        ),
+      /** Edits, moves (managerId), lets go (active: false), or brings back (active: true). */
+      update: async (
+        workspaceId: string,
+        employeeId: string,
+        input: UpdateEmployeeRequest,
+      ): Promise<Employee> =>
+        parse(
+          employeeSchema,
+          (await http.patch(`/workspaces/${workspaceId}/employees/${employeeId}`, input)).data,
+        ),
+      /** For a company with nobody employed: adds the default team. */
+      addDefaultTeam: async (workspaceId: string): Promise<EmployeeListResponse> =>
+        parse(
+          employeeListResponseSchema,
+          (await http.post(`/workspaces/${workspaceId}/employees/default-team`)).data,
+        ),
     },
     skills: {
       list: async (workspaceId: string): Promise<Skill[]> =>

@@ -239,6 +239,34 @@
       "when": 1794613738805,
       "tag": "0033_team_memory",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797410432022,
+      "tag": "0034_employees",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797411837953,
+      "tag": "0035_drop_removed_features",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797412203866,
+      "tag": "0036_employee_memory",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797412314366,
+      "tag": "0037_employee_policies",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,10 @@ import type {
   CreateConnectionRequest,
   CreateConnectionResponse,
   CreateSkillRequest,
+  CreateEmployeeRequest,
+  Employee,
+  EmployeeListResponse,
+  UpdateEmployeeRequest,
   UpdateConnectionRequest,
   DocumentSummary,
   Skill,
@@ -67,6 +71,7 @@ export const queryKeys = {
   models: ["models"] as const,
   documents: (workspaceId: string) => ["workspaces", workspaceId, "documents"] as const,
   skills: (workspaceId: string) => ["workspaces", workspaceId, "skills"] as const,
+  employees: (workspaceId: string) => ["workspaces", workspaceId, "employees"] as const,
   connectors: (workspaceId: string) => ["workspaces", workspaceId, "connectors"] as const,
   memory: (workspaceId: string) => ["workspaces", workspaceId, "memory"] as const,
   teamMemory: (workspaceId: string) => ["workspaces", workspaceId, "team-memory"] as const,
@@ -331,6 +336,52 @@ export function useReprocessDocument(workspaceId: string) {
       queryClient.setQueryData<DocumentSummary[]>(queryKeys.documents(workspaceId), (current) =>
         current?.map((item) => (item.id === document.id ? document : item)),
       ),
+  });
+}
+
+export function useEmployees(workspaceId: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.employees(workspaceId ?? "none"),
+    queryFn: () => api.employees.list(workspaceId!),
+    enabled: Boolean(workspaceId),
+  });
+}
+
+/** Hiring, editing, moving, and letting go can each change several people, so refetch. */
+function useRefreshEmployees(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: queryKeys.employees(workspaceId) });
+}
+
+export function useHireEmployee(workspaceId: string) {
+  const api = useApi();
+  const refresh = useRefreshEmployees(workspaceId);
+  return useMutation<Employee, ApiClientError, CreateEmployeeRequest>({
+    mutationFn: (input) => api.employees.create(workspaceId, input),
+    onSuccess: refresh,
+  });
+}
+
+export function useUpdateEmployee(workspaceId: string) {
+  const api = useApi();
+  const refresh = useRefreshEmployees(workspaceId);
+  return useMutation<
+    Employee,
+    ApiClientError,
+    { employeeId: string; input: UpdateEmployeeRequest }
+  >({
+    mutationFn: ({ employeeId, input }) => api.employees.update(workspaceId, employeeId, input),
+    onSuccess: refresh,
+  });
+}
+
+export function useAddDefaultTeam(workspaceId: string) {
+  const api = useApi();
+  const refresh = useRefreshEmployees(workspaceId);
+  return useMutation<EmployeeListResponse, ApiClientError, void>({
+    mutationFn: () => api.employees.addDefaultTeam(workspaceId),
+    onSuccess: refresh,
   });
 }
 

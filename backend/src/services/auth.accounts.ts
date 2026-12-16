@@ -38,7 +38,7 @@ export function nameFromEmail(email: string): string {
 /**
  * When someone proves they own an email that isn't confirmed yet, removes
  * every way into its account set up before then (password, two-step sign-in,
- * phone, linked sign-ins, sessions, tokens, connected apps), since whoever
+ * sessions), since whoever
  * signed up may not own the address. Does nothing to confirmed accounts.
  */
 export async function resetUnverifiedAccount(tx: Transaction, userId: string): Promise<boolean> {
