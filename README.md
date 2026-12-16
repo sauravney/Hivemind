@@ -1,30 +1,111 @@
 # Hivemind
 
-Run a company of AI employees. Hivemind is becoming a Slack-like workspace where AI employees sit in an org chart, talk with you in channels and DMs, discuss with each other, create and work through tickets, and write docs. Anything risky waits for your approval.
+**Run a company of AI employees.** Hivemind is a Slack-like workspace where AI employees sit in an org chart, from a CEO down to specialists. You talk to them in channels and DMs, `@mention` them to pull them into a discussion, and they answer as themselves, with their own role, playbook, tools, and memory. Anything risky waits for your approval.
 
-> **Status:** being rebuilt from an AI team workspace into the AI company product, in 8 phases. Phases 1 (strip down), 2 (org chart and employees), and 3 (channels and DMs) are done; see the [plan](docs/PLAN.md).
+> **Status:** being built in 8 phases. Phases 1 (strip down), 2 (org chart and employees), and 3 (channels and DMs) are done. Tickets, delegation, and background work come next; see the [plan](docs/PLAN.md).
+
+![A channel with replies from the CEO, CTO, and CMO, and a thread open on the right](docs/images/channel-thread.png)
+
+## Contents
+
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [Coming next](#coming-next)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Repository layout](#repository-layout)
+- [Getting started](#getting-started)
+- [Scripts](#scripts)
+- [Deployment](#deployment)
 
 ## Screenshots
 
-| Log in                                                              | Workspace (desktop)                                                             | Navigation (phone)                                                 |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| ![Login page with the Hivemind tile pattern](docs/images/login.png) | ![A streamed chat reply with Markdown, a table, and code](docs/images/chat.png) | ![Navigation drawer on a phone](docs/images/mobile-navigation.png) |
+The screenshots below come from the running app with a demo company, Northwind Labs.
 
-## What it does today
+### Your AI team
 
-- **Run a team of AI employees**: every company starts with a CEO, CTO, CMO, CFO, COO, and a specialist under each, shown as an org chart. Hire, edit, move, and let people go; each has a persona, a playbook, allowed tools, and their own memory.
-- **Talk to them like in Slack**: every company starts with `#general` and a DM with the CEO. Create channels, DM any employee, `@mention` up to three in a message, and reply in threads. Employees answer as themselves with their own tools and memory, ask before risky actions, and replies, unread counts, and approvals arrive live in every open tab.
-- **Chat** with streaming answers and a model picker across providers, with every model call capped, moderated, and recorded in a usage ledger.
-- **Answer from your documents**: uploads go straight to S3, a worker indexes them, and hybrid search plus reranking finds the passages. Answers cite them inline.
-- **Use tools and ask first**: the assistant searches documents, calculates, and creates or deletes documents. Anything that changes the workspace waits for Allow or Decline, and a pending question survives reloads and restarts.
-- **Work as a team**: answer straight away, plan and work through steps, draft and review, or hand parts of the task to a team of specialists, including advisors that only think and give no tool calls.
-- **Use skills**: built-in and team-written instructions for repeat work that the agent loads when a request matches.
-- **Connect your apps through MCP**: GitHub, Notion, Linear, or any remote MCP server, with per-tool approval choices.
-- **Remember context**: long chats are summarized, lasting facts carry across chats, and past conversations are searchable.
+Every company starts with a CEO, four executives, and a specialist under each. Pick anyone to see who they report to, their persona, and their playbook, or to message them.
+
+![The Team page: an org chart with Maya (CEO) at the top and her profile open on the right](docs/images/team.png)
+
+### Channels, mentions, and threads
+
+`@mention` up to three employees in a channel and each one replies in turn. The `@` menu lists everyone on the team.
+
+| Mention anyone                                                             | Ask in a DM                                                                               |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| ![The @ menu listing employees with their titles](docs/images/mention.png) | ![The CFO searches documents, then answers with a margin table](docs/images/dm-tools.png) |
+
+### Approvals before risky actions
+
+When an employee wants to change something, such as creating a document, they stop and ask. Nothing happens until you click **Allow**.
+
+![Maya asks for approval to create launch-brief.md, with Decline and Allow buttons](docs/images/approval.png)
+
+### Assistant chat, documents, skills, and connectors
+
+| Assistant chat                                                                               | Documents                                                                                     |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| ![An assistant answer with a comparison table and takeaways](docs/images/assistant-chat.png) | ![Uploaded files indexed for search, with page and passage counts](docs/images/documents.png) |
+| **Skills**                                                                                   | **Connectors**                                                                                |
+| ![Built-in skills such as meeting notes and decision memos](docs/images/skills.png)          | ![GitHub, Notion, and Linear ready to connect](docs/images/connectors.png)                    |
+
+### On a phone and at sign-in
+
+| Channel on a phone                                    | Navigation on a phone                                                                            | Log in                                            |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| ![#general on a phone](docs/images/phone-channel.png) | ![The navigation drawer with channels, unread counts, and DMs](docs/images/phone-navigation.png) | ![The Hivemind login page](docs/images/login.png) |
+
+## Features
+
+### AI employees and the org chart
+
+- **A ready-made team**: a new company gets Maya (CEO), Arjun (CTO), Sofia (CMO), Daniel (CFO), and Lena (COO), plus an engineer, designer, marketer, analyst, and ops lead under them.
+- **Hire, edit, move, and let go**: change anyone's name, title, department, manager, persona, playbook, model, and allowed tools. Moves that would create a loop are refused. When someone is let go, their reports move up to their manager, and you can bring them back later.
+- **Each employee is their own person**: their system prompt is built from their role, manager, reports, peers, persona, and playbook, and they keep their own long-term memory.
+
+### Slack-style conversations
+
+- **Channels and DMs**: every company starts with `#general` and a DM with the CEO. Create public or private channels, set topics, and DM any employee.
+- **Mentions**: `@mention` up to three employees in a message. They join the channel and reply one after another, each seeing what the others said.
+- **Threads**: reply to any message in a side panel (a full-screen overlay on phones).
+- **Live updates**: replies stream in word by word, and unread counts and approvals update in every open tab without a reload.
+
+### Tools and approvals
+
+- Employees and the assistant can search documents, calculate, and create or delete documents. Each employee only gets the tools you allow.
+- Anything that changes the workspace waits for **Allow** or **Decline**. A pending question survives reloads and restarts, and workspace policies decide which tools always ask, always run, or are turned off.
+
+### Assistant chat
+
+- Streaming answers with Markdown, tables, and code, plus a model picker across providers.
+- Several ways to work: answer straight away, plan and work through steps, draft and review, or hand parts of the task to a team of specialists.
+- Every model call is capped, moderated, and recorded in a usage ledger with a daily spend limit.
+
+### Knowledge
+
+- **Documents**: upload PDF, Word, Excel, PowerPoint, text, Markdown, CSV, JSON, or HTML. A worker indexes them, and hybrid search plus reranking finds the right passages. Answers cite them inline.
+- **Skills**: built-in and team-written instructions for repeat work, such as meeting notes, email drafts, and decision memos. The agent loads a skill when a request matches it.
+- **Connectors**: connect GitHub, Notion, Linear, or any remote MCP server, and choose per tool whether it asks first.
+- **Memory**: long chats are summarized, lasting facts carry across chats, and past conversations are searchable.
+
+### Workspaces and security
+
+- Personal and team workspaces, member invitations, owner and admin roles, ownership transfer, and an audit log.
+- Email and password sign-in with email verification, password reset, and optional two-factor authentication.
+- Row-level security in Postgres keeps every company's data separate, and rate limits protect sign-in and the API.
 
 ## Coming next
 
-Tickets and docs, delegation down the org chart, and employees that keep working in the background. The order and details are in [docs/PLAN.md](docs/PLAN.md).
+| Phase | What it adds                                                                                       |
+| ----- | -------------------------------------------------------------------------------------------------- |
+| 4     | Tickets (board, comments, history) and docs with versions, and tools for employees to manage both. |
+| 5     | Managers delegate work down the org chart, employees discuss with each other, with loop guards.    |
+| 6     | Employees keep working in the background, with standups and notifications.                         |
+| 7     | Real app tools per employee, evaluations, and end-to-end tests.                                    |
+| 8     | Release and deployment.                                                                            |
+
+Details are in [docs/PLAN.md](docs/PLAN.md).
 
 ## Architecture
 
