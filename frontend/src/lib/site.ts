@@ -4,10 +4,10 @@ import type { Metadata } from "next";
 export const site = {
   name: "Hivemind",
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://hivemind.chat").replace(/\/$/, ""),
-  title: "Hivemind, the AI workspace for your team's documents and tools",
+  title: "Hivemind, run a company of AI employees",
   description:
-    "Chat with AI over your team's documents with cited answers, run agents that ask before they act, and connect GitHub, Notion, and Linear through MCP. One workspace for the whole team.",
-  repository: "https://github.com/chaudhary-rishabh/tessel",
+    "A Slack-like workspace where AI employees sit in an org chart, from a CEO down to specialists. Talk to them in channels and DMs, @mention them, and approve anything risky before it happens.",
+  repository: "https://github.com/sauravney/Hivemind",
   /** Where people write about their account, privacy, or billing. */
   contactEmail: "support@hivemind.chat",
 } as const;
@@ -17,7 +17,7 @@ const shareImage = {
   url: "/opengraph-image.png",
   width: 1200,
   height: 630,
-  alt: "Hivemind: understand everything your team knows.",
+  alt: "Hivemind: run a company of AI employees.",
 };
 
 /** Title, description, canonical address, and share cards for one public page. */

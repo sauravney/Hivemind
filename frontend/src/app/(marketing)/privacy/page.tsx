@@ -10,7 +10,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="2026-11-12">
+    <LegalPage title="Privacy policy" updated="2026-12-16">
       <p>
         This policy explains what Hivemind collects when you use hivemind.chat, why, and the choices
         you have. We collect only what we need to run the service, and we don&apos;t sell your data.
@@ -19,33 +19,29 @@ export default function PrivacyPage() {
       <h2>What we collect</h2>
       <ul>
         <li>
-          <strong>Account details:</strong> your name, email address, and, if you add them, a phone
-          number and the Google or GitHub account you sign in with.
+          <strong>Account details:</strong> your name, email address, and a hash of your password.
         </li>
         <li>
-          <strong>What you put in Hivemind:</strong> your chats, uploaded documents, skills, memory,
+          <strong>What you put in Hivemind:</strong> your AI employees and their personas and
+          playbooks, channel and DM messages, assistant chats, uploaded documents, skills, memory,
           and the settings of apps you connect.
         </li>
         <li>
           <strong>Usage and security records:</strong> how much AI usage you consume, sign-ins and
           other security events with the IP address they came from, and your signed-in devices.
         </li>
-        <li>
-          <strong>Billing:</strong> your plan and payment status. Card and UPI details go straight
-          to our payment providers; we never see or store them.
-        </li>
       </ul>
 
       <h2>How we use it</h2>
       <ul>
         <li>
-          To run Hivemind: answer your messages, search your documents, and carry out the tasks you
-          approve.
+          To run Hivemind: let your AI employees and the assistant answer your messages, search your
+          documents, and carry out the tasks you approve.
         </li>
-        <li>To keep accounts and workspaces secure, prevent abuse, and enforce plan limits.</li>
+        <li>To keep accounts and workspaces secure, prevent abuse, and enforce usage limits.</li>
         <li>
-          To send the emails and texts the service needs, such as sign-in codes and security
-          notices.
+          To send the emails the service needs, such as email verification, password resets, and
+          security notices.
         </li>
       </ul>
       <p>We don&apos;t use your documents or chats to train AI models.</p>
@@ -53,11 +49,9 @@ export default function PrivacyPage() {
       <h2>Who processes it</h2>
       <p>We use these providers to run Hivemind, each only for its part of the service:</p>
       <ul>
-        <li>Amazon Web Services: servers, databases, file storage, email, and texts.</li>
+        <li>Amazon Web Services: servers, databases, file storage, and email.</li>
         <li>Vercel: hosting the website, and routing AI requests to model providers.</li>
         <li>AI model providers: the content of a request, to produce its answer.</li>
-        <li>Stripe and Razorpay: payments.</li>
-        <li>Google and GitHub: only if you choose to sign in with them.</li>
       </ul>
 
       <h2>Your choices</h2>
@@ -84,8 +78,8 @@ export default function PrivacyPage() {
 
       <h2>Cookies</h2>
       <p>
-        Hivemind uses only the cookies it needs to keep you signed in and to complete sign-ins with
-        other services. There are no advertising or tracking cookies.
+        Hivemind uses only the cookies it needs to keep you signed in and to connect the apps you
+        choose. There are no advertising or tracking cookies.
       </p>
 
       <h2>Changes and contact</h2>

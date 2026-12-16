@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.resolve(process.cwd(), ".."),
   // The shared contracts package ships TypeScript source.
   transpilePackages: ["@hivemind/contracts"],
+  images: {
+    // 75 is the default; the marketing screenshots use 95 so their small text stays crisp.
+    qualities: [75, 95],
+    formats: ["image/avif", "image/webp"],
+  },
 };
 
 export default nextConfig;

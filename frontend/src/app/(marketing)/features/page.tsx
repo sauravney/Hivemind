@@ -4,13 +4,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FEATURES } from "@/components/marketing/features-data";
 import { PageIntro } from "@/components/marketing/page-intro";
+import { Screenshot } from "@/components/marketing/screenshot";
 import { COLUMN, CTA, HEADING, SERIF } from "@/components/marketing/styles";
 import { pageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
   title: "Features",
   description:
-    "Cited answers from your documents, agents that ask before they act, voice conversations, pages and apps beside the chat, MCP connectors, skills, memory, and shared team workspaces.",
+    "A company of AI employees in an org chart, Slack-style channels, DMs, mentions, and threads, approvals before risky actions, cited answers from your documents, skills, MCP connectors, and memory.",
   path: "/features",
 });
 
@@ -20,13 +21,13 @@ export default function FeaturesPage() {
       <PageIntro
         title={
           <>
-            Everything your team needs from AI, <em className={SERIF}>in one place</em>
+            Everything your AI company needs, <em className={SERIF}>in one place</em>
           </>
         }
       >
         <p>
-          Hivemind brings your documents, your apps, and capable AI models together, with you in
-          control of every step.
+          AI employees with their own roles, playbooks, tools, and memory, working with you in
+          channels and DMs, and asking before they change anything.
         </p>
       </PageIntro>
 
@@ -72,6 +73,13 @@ export default function FeaturesPage() {
                   </li>
                 ))}
               </ul>
+              {feature.screenshot ? (
+                <Screenshot
+                  name={feature.screenshot}
+                  sizes="(min-width: 1024px) 52rem, 100vw"
+                  className="md:col-span-2"
+                />
+              ) : null}
             </li>
           ))}
         </ul>
@@ -85,7 +93,7 @@ export default function FeaturesPage() {
           )}
         >
           <div>
-            <h2 className={HEADING}>Try it on your own documents</h2>
+            <h2 className={HEADING}>Meet your AI team</h2>
             <p className="text-muted mt-4 text-lg">Free to start. No card needed.</p>
           </div>
           <Button asChild className={CTA}>

@@ -1,1 +1,1 @@
-Hivemind: understand everything your team knows. The AI workspace for your team's documents and tools.
+Hivemind: run a company of AI employees. A Slack-like workspace where your AI team answers in channels and DMs.

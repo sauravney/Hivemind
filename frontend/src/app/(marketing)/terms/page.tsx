@@ -5,13 +5,13 @@ import { pageMetadata, site } from "@/lib/site";
 export const metadata: Metadata = pageMetadata({
   title: "Terms of service",
   description:
-    "The terms for using Hivemind: accounts, acceptable use, plans and billing, and your content.",
+    "The terms for using Hivemind: accounts, acceptable use, usage limits, AI employees, and your content.",
   path: "/terms",
 });
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of service" updated="2026-11-12">
+    <LegalPage title="Terms of service" updated="2026-12-16">
       <p>
         These terms cover your use of Hivemind at hivemind.chat. By creating an account, you agree
         to them.
@@ -43,20 +43,22 @@ export default function TermsPage() {
       </ul>
       <p>We may suspend accounts that do.</p>
 
-      <h2>AI output</h2>
+      <h2>AI employees and AI output</h2>
       <p>
-        AI answers can be wrong. Check important answers against their sources before you rely on
-        them, especially for legal, medical, or financial decisions.
+        AI employees are AI models following the role, persona, and playbook you give them. They
+        aren&apos;t people, and their answers can be wrong. Check important answers against their
+        sources before you rely on them, especially for legal, medical, or financial decisions. You
+        decide which tools each employee may use and approve the actions that change your workspace,
+        so you&apos;re responsible for what you approve.
       </p>
 
-      <h2>Plans and billing</h2>
+      <h2>Usage limits</h2>
       <ul>
         <li>
-          Paid plans renew each month until you cancel. Cancelling keeps your plan until the end of
-          the period you&apos;ve paid for.
+          AI usage is capped per request and per day so costs stay predictable. When you reach a
+          limit, AI replies pause until it resets.
         </li>
-        <li>Extra usage, if you turn it on, is charged up to the monthly cap you set.</li>
-        <li>We&apos;ll tell you before changing a plan&apos;s price.</li>
+        <li>We may change these limits, and we&apos;ll tell you before lowering them.</li>
       </ul>
 
       <h2>The service</h2>
