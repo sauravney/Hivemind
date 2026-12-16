@@ -118,7 +118,7 @@ The gateway already retries across providers, so Hivemind falls back only on err
 
 ## D-029 Prices from the model registry, in nano-dollars
 
-Models, their prices, and the defaults for each role (chat, utility, moderation, embedding) live in `packages/ai/models.json`, validated with Zod at startup and replaceable through `AI_MODELS_FILE` without a rebuild. Cost is computed from those prices and stored as integer nano-dollars, so a single embedding call doesn't round to zero and sums stay exact. Embeddings use the cost the gateway reports when it reports one. The admin app (step 18) moves the registry into the database.
+Models, their prices, and the defaults for each role (chat, utility, moderation, embedding) live in `backend/src/lib/ai/models.json`, validated with Zod at startup and replaceable through `AI_MODELS_FILE` without a rebuild. Cost is computed from those prices and stored as integer nano-dollars, so a single embedding call doesn't round to zero and sums stay exact. Embeddings use the cost the gateway reports when it reports one. The admin app (step 18) moves the registry into the database.
 
 ## D-030 Daily spend caps in Redis, the ledger as the source of truth
 
@@ -485,3 +485,11 @@ Mock mode alone can't measure model quality, because the mock answers by keyword
 While the agent speaks or thinks, the user's interim transcript decides whether it stops: backchannels never stop it, spoken commands ("stop", "never mind", and their Hindi equivalents) stop it on the first word, and other speech stops it at two words that aren't fillers. LiveKit's interruption by audio activity is turned off for this (`VOICE_INTERRUPTION_MODE=vad` brings it back).
 
 Interrupting on sound pauses the agent for every "mm-hmm" and cough, and LiveKit's false-interruption resume then restarts it after a gap, which sounds broken. LiveKit's adaptive interruption model fixes this but needs LiveKit Cloud's hosted inference, and a word threshold alone either reacts late to "stop" or still stops on "yeah, yeah". A small lexicon over the streaming transcript is instant, works with self-hosted LiveKit, covers the languages users speak, and its behaviour is pinned by the `turn-taking` eval suite. "Cancel" is different from "stop": it aborts a tool still running and acknowledges, so the user knows nothing was done.
+
+## D-108 Frontend and backend are separate folders
+
+The repo is split into `frontend/` (Next.js), `backend/` (API and worker), and `shared/contracts/`, instead of `apps/` plus eleven workspace packages. The backend is organised by layer (`routes/`, `controllers/`, `services/`, `repositories/`, `middlewares/`, `utils/`), like the team's other services, so anyone who knows one codebase can find their way around the other.
+
+The API and the worker are two entry points of one package (`src/server.ts`, `src/worker.ts`) because they share the database, AI, queue, storage, and memory code; that code now lives in `backend/src/lib/` and `backend/src/db/` and is imported by relative path. They still run and deploy as separate processes and images. The UI kit and API client moved into the frontend. Only the Zod contracts stay a package, because both sides import them and a copy in each would drift.
+
+Earlier decisions that name `@hivemind/ai`, `@hivemind/db`, and the other old packages now refer to the matching folders under `backend/src/lib/` and `backend/src/db/`.

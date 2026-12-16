@@ -21,33 +21,53 @@ flowchart TB
 
 - The web app talks only to the API. Files go straight from the browser to S3.
 - Anything slow (ingestion, long agent runs, memory extraction) runs in the worker.
-- Every model call goes through `packages/ai` and the Vercel AI Gateway; nothing calls a provider directly.
+- Every model call goes through `backend/src/lib/ai` and the Vercel AI Gateway; nothing calls a provider directly.
 
-## Apps
+## Projects
 
-| App           | Purpose                                              |
-| ------------- | ---------------------------------------------------- |
-| `apps/web`    | Next.js user app: chat, uploads, approvals, settings |
-| `apps/api`    | Express 5 API, split into feature modules            |
-| `apps/worker` | Background jobs (BullMQ) and S3 upload events (SQS)  |
+The repo has three pnpm workspace packages (see D-108).
 
-## Packages
+| Folder              | Package               | Purpose                                                          |
+| ------------------- | --------------------- | ---------------------------------------------------------------- |
+| `frontend/`         | `@hivemind/frontend`  | Next.js user app: chat, uploads, approvals, settings             |
+| `backend/`          | `@hivemind/backend`   | Express 5 API (`src/server.ts`) and the worker (`src/worker.ts`) |
+| `shared/contracts/` | `@hivemind/contracts` | Zod schemas and types shared by frontend and backend             |
 
-Workspace packages export TypeScript source directly. Apps compile them as part of their own build (Next.js through `transpilePackages`, Node apps through `tsdown`), so there is no separate package build step.
+`@hivemind/contracts` exports TypeScript source; Next.js compiles it through `transpilePackages` and the backend bundles it with `tsdown`.
 
-| Package                | Purpose                                              | Added   |
-| ---------------------- | ---------------------------------------------------- | ------- |
-| `@hivemind/config`     | Shared tsconfig presets, env loading and validation  | Step 1  |
-| `@hivemind/logger`     | Structured logging with secret redaction             | Step 1  |
-| `@hivemind/contracts`  | Zod schemas and types shared by frontend and backend | Step 1  |
-| `@hivemind/db`         | Drizzle schema, migrations, database client          | Step 1  |
-| `@hivemind/queue`      | Queue names, job payload schemas, Redis connection   | Step 1  |
-| `@hivemind/api-client` | axios instance and TanStack Query hooks              | Step 3  |
-| `@hivemind/ui`         | Shared UI components                                 | Step 3  |
-| `@hivemind/storage`    | S3 objects, SQS upload events, object key layout     | Step 7  |
-| `@hivemind/ai`         | Gateway client, model registry, prompts, graphs, RAG | Step 5  |
-| `@hivemind/tools`      | Built-in tools and the tool registry                 | Step 9  |
-| `@hivemind/skills`     | Built-in skills                                      | Step 11 |
+### Backend layout
+
+| Folder              | Holds                                                                        |
+| ------------------- | ---------------------------------------------------------------------------- |
+| `src/config/`       | Environment loading and validation, app config, Redis clients                |
+| `src/routes/`       | One router per feature, with its middleware chain                            |
+| `src/controllers/`  | Read the request, send the response                                          |
+| `src/services/`     | Business logic, plus feature helpers (`chat.stream.ts`, `*.policy.ts`, ...)  |
+| `src/repositories/` | Database access                                                              |
+| `src/middlewares/`  | Request ID, logging, origin check, rate limits, auth, error handling         |
+| `src/utils/`        | Errors, mailer, audit log, tokens, cookies, passwords, TOTP                  |
+| `src/types/`        | Type augmentations (Express request)                                         |
+| `src/db/`           | Drizzle schema, database client, migration runner                            |
+| `src/workers/`      | Worker job processors and upload ingestion                                   |
+| `src/lib/ai/`       | Gateway client, model registry (`models.json`), prompts, agents, RAG, skills |
+| `src/lib/memory/`   | Summary, long-term, and episodic memory, and the memory job                  |
+| `src/lib/queue/`    | Queue names, job payload schemas, Redis connection                           |
+| `src/lib/storage/`  | S3 objects, SQS upload events, object key layout                             |
+| `src/lib/mcp/`      | MCP client for connectors (OAuth, encrypted credentials, URL guard)          |
+| `src/lib/logger/`   | Structured logging with secret redaction                                     |
+| `src/scripts/`      | `migrate` and `grant-admin`                                                  |
+| `migrations/`       | SQL migrations generated by drizzle-kit                                      |
+| `tests/`            | API integration tests against a throwaway database                           |
+
+### Frontend layout
+
+| Folder            | Holds                                                                 |
+| ----------------- | --------------------------------------------------------------------- |
+| `src/app/`        | Next.js routes: `(marketing)` public pages, `(app)` the signed-in app |
+| `src/components/` | Feature components; `components/ui/` is the UI kit                    |
+| `src/hooks/`      | React hooks                                                           |
+| `src/lib/`        | Stores, helpers, and `lib/api-client/` (axios, SSE, query hooks)      |
+| `e2e/`            | Playwright tests                                                      |
 
 ## Data stores
 
@@ -61,23 +81,24 @@ Workspace packages export TypeScript source directly. Apps compile them as part 
 
 The two Redis instances are separate on purpose: a cache must be allowed to evict, and a queue must never lose jobs.
 
-## API module pattern
+## API layers
 
-Each feature in `apps/api/src/modules/<name>/` follows the same layout:
+Each feature is split across the backend's layer folders, named after the feature:
 
-| File              | Job                                                 |
-| ----------------- | --------------------------------------------------- |
-| `*.routes.ts`     | Routes and the middleware chain                     |
-| `*.controller.ts` | Reads the request, sends the response, nothing else |
-| `*.service.ts`    | Business logic                                      |
-| `*.repository.ts` | Database access                                     |
-| `*.schemas.ts`    | Zod schemas, re-exported from `@hivemind/contracts` |
-| `*.policy.ts`     | Who can do what                                     |
-| `*.test.ts`       | Integration tests                                   |
+| File                                    | Job                                                 |
+| --------------------------------------- | --------------------------------------------------- |
+| `src/routes/<name>.routes.ts`           | Routes and the middleware chain                     |
+| `src/controllers/<name>.controller.ts`  | Reads the request, sends the response, nothing else |
+| `src/services/<name>.service.ts`        | Business logic                                      |
+| `src/repositories/<name>.repository.ts` | Database access                                     |
+| `src/services/<name>.policy.ts`         | Who can do what                                     |
+| `tests/<name>.test.ts`                  | Integration tests                                   |
+
+Request and response schemas come from `@hivemind/contracts`.
 
 Every request passes through, in order: request ID (always generated by the API, since it keys usage records; a caller's own ID is only logged), request logging (paths only: query strings and invitation tokens never reach the logs), security headers (helmet), CORS, body parsing (1 MB limit), rate limiting, authentication, Zod validation, permission check, controller, and one shared error handler.
 
-Modules are wired in `apps/api/src/app.ts`: each one exposes factory functions (`createXService`, `createXController`, `createXRouter`), so tests can build the whole app against a test database with cheaper settings.
+Features are wired in `backend/src/app.ts`: each one exposes factory functions (`createXService`, `createXController`, `createXRouter`), so tests can build the whole app against a test database with cheaper settings.
 
 ## Authentication
 
@@ -113,7 +134,7 @@ Endpoints: `POST /auth/signup`, `/auth/login`, `/auth/login/two-factor`, `/auth/
 Workspaces are the tenant boundary. Isolation is enforced twice:
 
 1. **In code:** tenant queries join on the caller's membership, and services return 404 (never 403) for workspaces the caller doesn't belong to, so their existence isn't revealed.
-2. **In Postgres:** row-level security policies on tenant tables (see `packages/db/migrations/0001_row_level_security.sql`). The API connects as the restricted `hivemind_app` role, which neither owns the tables nor bypasses RLS. Each request's tenant work runs in `withUserContext(db, userId, …)`, a transaction that sets `app.user_id`; without it, tenant tables return nothing.
+2. **In Postgres:** row-level security policies on tenant tables (see `backend/migrations/0001_row_level_security.sql`). The API connects as the restricted `hivemind_app` role, which neither owns the tables nor bypasses RLS. Each request's tenant work runs in `withUserContext(db, userId, …)`, a transaction that sets `app.user_id`; without it, tenant tables return nothing.
 
 | Role                                      | Purpose                                                                                                                      |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -147,7 +168,7 @@ Every limiter has its own name, so no two share a Redis counter. Limits on somet
 
 ## AI gateway
 
-Every model call goes through `@hivemind/ai`. Nothing else in the codebase talks to a provider.
+Every model call goes through `backend/src/lib/ai`. Nothing else in the codebase talks to a provider.
 
 ```mermaid
 flowchart LR
@@ -159,16 +180,16 @@ flowchart LR
   ledger -. "Redis down" .-> redis
 ```
 
-| Piece          | How it works                                                                                                                                                                                 |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Model registry | `packages/ai/models.json`: models, prices per million tokens, capabilities, picker visibility, plan tier, emergency fallback target, and the default model for each role.                    |
-| Chat models    | `ai.chatModel(context, modelId)` returns a LangChain chat model for one user and workspace. It supports `invoke`, `stream`, tools, and structured output.                                    |
-| Embeddings     | `ai.embeddings(context)` returns LangChain embeddings through the gateway's `/embeddings` endpoint, in batches of 128.                                                                       |
-| Spend caps     | Checked before every call: per user, per workspace, and for the whole service, per UTC day. A capped request returns 429 `daily_cost_cap_reached` with `Retry-After`.                        |
-| Usage ledger   | One `usage_events` row per call: tokens, cost, route, status (`ok`, `error`, `aborted`, `blocked`), latency, request ID. Stopped calls are recorded with estimated tokens. Append-only.      |
-| Moderation     | The latest user message is classified before the chat model sees it. A blocked message returns 422 `content_blocked` and is recorded with status `blocked`.                                  |
-| Fallback       | Network errors, 5xx, 429, and gateway account errors retry once on the gateway, then go straight to the provider if a fallback key is set. The ledger records which route served a call.     |
-| Testing        | `@hivemind/ai/testing` has a mock gateway (OpenAI-compatible, streaming, tool calls, embeddings) used by unit, API, and end-to-end tests. `pnpm --filter @hivemind/ai mock-gateway` runs it. |
+| Piece          | How it works                                                                                                                                                                             |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Model registry | `backend/src/lib/ai/models.json`: models, prices per million tokens, capabilities, picker visibility, plan tier, emergency fallback target, and the default model for each role.         |
+| Chat models    | `ai.chatModel(context, modelId)` returns a LangChain chat model for one user and workspace. It supports `invoke`, `stream`, tools, and structured output.                                |
+| Embeddings     | `ai.embeddings(context)` returns LangChain embeddings through the gateway's `/embeddings` endpoint, in batches of 128.                                                                   |
+| Spend caps     | Checked before every call: per user, per workspace, and for the whole service, per UTC day. A capped request returns 429 `daily_cost_cap_reached` with `Retry-After`.                    |
+| Usage ledger   | One `usage_events` row per call: tokens, cost, route, status (`ok`, `error`, `aborted`, `blocked`), latency, request ID. Stopped calls are recorded with estimated tokens. Append-only.  |
+| Moderation     | The latest user message is classified before the chat model sees it. A blocked message returns 422 `content_blocked` and is recorded with status `blocked`.                              |
+| Fallback       | Network errors, 5xx, 429, and gateway account errors retry once on the gateway, then go straight to the provider if a fallback key is set. The ledger records which route served a call. |
+| Testing        | `backend/src/lib/ai/testing` has a mock gateway (OpenAI-compatible, streaming, tool calls, embeddings) used by unit, API, and end-to-end tests. `pnpm mock-gateway` runs it.             |
 
 Endpoints: `GET /models` (picker list, no prices); `POST /workspaces/:workspaceId/completions` (one non-streaming reply; streaming chat arrives in step 6); `GET /workspaces/:workspaceId/usage?days=30` (owners and admins see the workspace, members see their own usage).
 
@@ -232,7 +253,7 @@ flowchart LR
   rerank --> answer
 ```
 
-- Runs before the answer streams, as a LangGraph graph in `@hivemind/ai` (`createRagPipeline`). The stream sends `status: searching`, then `sources`, then `status: writing`.
+- Runs before the answer streams, as a LangGraph graph in `backend/src/lib/ai` (`createRagPipeline`). The stream sends `status: searching`, then `sources`, then `status: writing`.
 - The composer's documents setting chooses when to search: when it helps (the router decides), always, or never. Workspaces with nothing indexed skip search without any model call.
 - The answer cites sources as `[n]`. Each reply is saved with its sources and which ones it cited (`messages.sources`).
 - Router, query embeddings, and reranker are recorded in the ledger as feature `rag`.
@@ -264,7 +285,7 @@ flowchart LR
   resume --> model
 ```
 
-- The tool registry and ReAct loop live in `@hivemind/ai` (`defineTool`, `runAgent`, `resumeAgent`); the API's workspace tools are in `chat.tools.ts`: search documents, list documents, create a document, delete a document, calculate, check the time.
+- The tool registry and ReAct loop live in `backend/src/lib/ai` (`defineTool`, `runAgent`, `resumeAgent`); the API's workspace tools are in `chat.tools.ts`: search documents, list documents, create a document, delete a document, calculate, check the time.
 - Tool calls stream as `tool` events and are saved on the reply (`messages.tool_calls`). Passages found by `search_documents` become citable sources like those from the RAG pipeline.
 - A paused reply ends its stream with `done` status `waiting`. `POST /workspaces/:workspaceId/threads/:threadId/tool-calls/:callId/decision` with `{ approved }` claims the run and streams the rest of the reply, starting with `resume`.
 - A new message in the chat cancels a waiting run. Runs are private to the chat's owner (row-level security on `agent_runs`).
@@ -292,7 +313,7 @@ flowchart TB
   end
 ```
 
-- `runOrchestrator` / `resumeOrchestrator` in `@hivemind/ai` run the chosen mode; Answer mode is the step 9 agent. Each mode is a LangGraph graph over one JSON state, saved in `agent_runs` when a sub-agent pauses for approval.
+- `runOrchestrator` / `resumeOrchestrator` in `backend/src/lib/ai` run the chosen mode; Answer mode is the step 9 agent. Each mode is a LangGraph graph over one JSON state, saved in `agent_runs` when a sub-agent pauses for approval.
 - Team workers in chat: researcher (search and list documents), analyst (calculator, time), editor (create and delete documents, with approval).
 - Stages stream as `activity` events and are saved on the reply (`messages.activity`, with `messages.agent_mode`). The interface shows them in a panel above the tool calls.
 - Finished replies are moderated before they're saved; a blocked reply becomes an error (`reply_blocked`).
@@ -308,10 +329,30 @@ flowchart TB
 
 ## Skills
 
-- A skill is a name, a description of when to use it, and instructions. Built-in skills are code in `@hivemind/ai` (`builtInSkills`); workspace skills are rows in `skills`.
+- A skill is a name, a description of when to use it, and instructions. Built-in skills are code in `backend/src/lib/ai` (`builtInSkills`); workspace skills are rows in `skills`.
 - Each reply lists enabled skills in the system prompt (`skillsPrompt`) and offers the `load_skill` tool, which returns a skill's instructions marked as instructions to follow (unlike other tool results, which are data).
 - Endpoints: `GET|POST /workspaces/:workspaceId/skills`, `PATCH|DELETE …/skills/:skillId`. Saving moderates the text; names are unique per workspace and can't match a built-in one.
 - The web app's Skills page lists workspace and built-in skills, with a switch to turn each workspace skill on or off.
+
+## Employees
+
+- AI employees (`employees`) belong to a company (workspace) and form an org chart through `manager_id`. Each has a name (unique per company, ignoring case, for @mentions), title, department, persona, playbook, optional model, allowed tools (`EMPLOYEE_TOOLS`), and avatar colour.
+- Every new company gets the default team (`backend/src/services/employees.defaults.ts`), added in the same transaction that creates the workspace. Companies with nobody employed can add it later with `POST …/employees/default-team`.
+- Every member can see employees; owners and admins hire, edit, move, and let go, enforced by row-level security (`0037_employee_policies.sql`; the manager check goes through `app.employee_workspace` so the policy doesn't query its own table).
+- The service refuses moves that would create a loop (`hierarchyProblem`), managers from another company or who were let go, unknown models, and more than 50 employees. Letting someone go keeps their row (`active = false`) so past work keeps its author, and moves their reports up to their manager.
+- `buildEmployeePrompt` (`employees.profile.ts`) turns an employee into the system prompt they work under: identity, manager, reports, peers, colleagues, persona, playbook, and ground rules. Phase 3's reply engine uses it.
+- Endpoints: `GET|POST /workspaces/:workspaceId/employees`, `GET|PATCH …/employees/:employeeId` (PATCH also moves, lets go, and brings back), `POST …/employees/default-team`. The web app's Team page shows the chart, a profile panel, and the hire and edit form.
+
+## Conversations (channels and DMs)
+
+- Tables (`backend/src/db/schema/conversations.ts`): `conversations` (kind `channel` or `dm`, name, topic, private flag, the DM's user and employee, `last_message_at`), `conversation_members` (a user or an employee), `conversation_messages` (author user or employee, `parent_id` for threads, status `complete | streaming | waiting | error`, tool calls, and `agent_state` for a paused run), and `conversation_reads` (unread counts).
+- Row-level security (`0039_conversation_policies.sql`): `app.conversation_visible` lets members see public channels and the private channels and DMs they belong to; `app.conversation_manageable` lets the creator, owners, and admins rename, edit, and delete channels. Both are SECURITY DEFINER so policies don't query their own tables.
+- Defaults: a new company gets `#general` (every active employee is a member) and a DM between the owner and the CEO. `#general` is created on first list if missing and can't be deleted.
+- Who replies (`conversations.service.ts`): in a DM, the employee; in a channel, the employees `@mentioned` (`findMentions`, longest names first, at most three, and they join the channel); in a thread with one employee, that employee. Threads are one level deep.
+- Reply engine (`conversations.replies.ts`): runs responders one at a time. Each gets a streaming placeholder, moderation, a system prompt from `buildEmployeePrompt` plus the conversation and up to 40 of their memories, the last 30 messages, and their allowed tools filtered by workspace policies. Tokens are published as events. A tool that needs approval saves the run in `agent_state` and sets status `waiting`; `POST …/messages/:messageId/decision` claims it and resumes. Replies stuck in `streaming` for over 5 minutes show as interrupted. Runs happen in the API process for now; Phase 6 moves them to the worker.
+- Live updates (`lib/events.ts`): an `EventBus` with `message`, `token`, and `conversation` events, in memory for tests and Redis pub/sub (`hivemind:events:{workspaceId}`) in production. `GET /workspaces/:workspaceId/events` is a server-sent event stream filtered to the conversations the user can see, with a heartbeat every 15 seconds. The web app's `useWorkspaceEvents` applies events to the React Query cache.
+- Endpoints under `/workspaces/:workspaceId/conversations`: `GET|POST /`, `POST /dm`, `GET|PATCH|DELETE /:id`, `POST /:id/employees`, `GET|POST /:id/messages` (`parentId` for a thread, `before` for older pages), `POST /:id/read`, `POST /:id/messages/:messageId/decision`.
+- Web: channels and DMs in the sidebar with unread badges, `/c/[conversationId]` with the timeline, `@` autocomplete, inline approval cards, and a thread panel (an overlay on phones).
 
 ## Connectors (MCP client)
 
@@ -330,7 +371,7 @@ sequenceDiagram
   A-->>B: redirect to /connectors?connected=…
 ```
 
-- `@hivemind/mcp` holds the client (Streamable HTTP via the MCP SDK), the OAuth provider, credential encryption, the URL guard, the tool adapter, and a mock server for tests.
+- `backend/src/lib/mcp` holds the client (Streamable HTTP via the MCP SDK), the OAuth provider, credential encryption, the URL guard, the tool adapter, and a mock server for tests.
 - Connections live in `connector_connections` (private to their user), with encrypted credentials, cached tools, and per-tool approval choices.
 - Each reply adds the user's enabled connector tools (named like `github_create_issue`), opens a client per connector on first use, and closes them when the reply ends. In team mode an integrations specialist gets these tools.
 - Endpoints: `GET|POST /workspaces/:workspaceId/connectors`, `POST …/connectors/:connectionId/refresh`, `PATCH|DELETE …/connectors/:connectionId`, and `GET /connectors/oauth/callback`.
@@ -348,7 +389,8 @@ flowchart LR
   episodes --> tool["search_past_chats tool"]
 ```
 
-- `@hivemind/memory` holds the store, the summarizer and extractor (utility model), the episode index, the memory tools, and `processThreadMemory`, which the worker runs for each `memory` job.
+- Each AI employee keeps their own long-term memories (`memories.employee_id`); rows without one belong to the general assistant. A `MemoryActor` with `employeeId` reads and writes only that employee's set, and a memory job carries the employee of the conversation.
+- `backend/src/lib/memory` holds the store, the summarizer and extractor (utility model), the episode index, the memory tools, and `processThreadMemory`, which the worker runs for each `memory` job.
 - Replies include up to 60 memories and the thread summary in the system prompt, and offer `remember` and `search_past_chats` when the user's settings allow.
 - Endpoints: `GET /workspaces/:workspaceId/memory`, `PUT …/memory/settings`, `POST|DELETE …/memory/memories`, `PATCH|DELETE …/memory/memories/:memoryId`. Settings has a Memory section for all of it.
 - Team workspaces also have team memory (`workspace_memories`): facts everyone shares, sent with every member's replies (up to 60) whatever their own memory setting. Members read and add; the author, owners, and admins change or delete, enforced by row-level security. `GET|POST …/memory/team`, `PATCH|DELETE …/memory/team/:memoryId`, and the agent's `remember_for_team` tool, which asks first.
@@ -389,24 +431,24 @@ flowchart LR
 
 ## Web app
 
-| Concern          | Approach                                                                                                                                                                                                                                                                                                                                                                            |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Server data      | TanStack Query. Hooks and cache keys live in `@hivemind/api-client/react`, so every page reads and invalidates data the same way.                                                                                                                                                                                                                                                   |
-| UI state         | Zustand: the session (status, user, access token) and the last-opened workspace. Server data is never copied into Zustand.                                                                                                                                                                                                                                                          |
-| HTTP             | One axios instance from `@hivemind/api-client`. A request interceptor adds the access token; a response interceptor refreshes once on a 401 and retries. Concurrent 401s share a single refresh, a refresh that raced another tab is retried once, and only a rejected refresh (not a network error) signs the user out. Every response is validated against `@hivemind/contracts`. |
-| Access token     | Kept in memory only. On page load, the app exchanges the httpOnly refresh cookie for a new token.                                                                                                                                                                                                                                                                                   |
-| Route protection | Client-side gates (`RequireSession`, `GuestOnly`). The refresh cookie belongs to the API host, so the web server can't see it; the API is the real gate. `next` redirects only accept paths inside the app.                                                                                                                                                                         |
-| Forms            | react-hook-form with the same Zod schemas the API uses. API field errors land on the matching input; other errors show at the top of the form.                                                                                                                                                                                                                                      |
-| Streaming        | `fetch` with SSE for chat (`api.chat.send` in `@hivemind/api-client`), since axios can't stream response bodies in the browser. It refreshes the token once on a 401, like axios.                                                                                                                                                                                                   |
-| Design           | Tokens in `apps/web/app/globals.css` (Tailwind v4 `@theme`), with a matching dark palette. The web app's fonts are bundled (Geist for headings and text, Instrument Serif italic for emphasis on the public site; the admin app keeps Bricolage Grotesque and Atkinson Hyperlegible Next). Shared components live in `@hivemind/ui`.                                                |
-| Mobile           | The sidebar becomes a drawer below 768 px. Inputs use 16 px text so iOS doesn't zoom, tap targets are at least 44 px, and layouts use `dvh` and safe-area insets.                                                                                                                                                                                                                   |
+| Concern          | Approach                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Server data      | TanStack Query. Hooks and cache keys live in `frontend/src/lib/api-client/react`, so every page reads and invalidates data the same way.                                                                                                                                                                                                                                                   |
+| UI state         | Zustand: the session (status, user, access token) and the last-opened workspace. Server data is never copied into Zustand.                                                                                                                                                                                                                                                                 |
+| HTTP             | One axios instance from `frontend/src/lib/api-client`. A request interceptor adds the access token; a response interceptor refreshes once on a 401 and retries. Concurrent 401s share a single refresh, a refresh that raced another tab is retried once, and only a rejected refresh (not a network error) signs the user out. Every response is validated against `@hivemind/contracts`. |
+| Access token     | Kept in memory only. On page load, the app exchanges the httpOnly refresh cookie for a new token.                                                                                                                                                                                                                                                                                          |
+| Route protection | Client-side gates (`RequireSession`, `GuestOnly`). The refresh cookie belongs to the API host, so the web server can't see it; the API is the real gate. `next` redirects only accept paths inside the app.                                                                                                                                                                                |
+| Forms            | react-hook-form with the same Zod schemas the API uses. API field errors land on the matching input; other errors show at the top of the form.                                                                                                                                                                                                                                             |
+| Streaming        | `fetch` with SSE for chat (`api.chat.send` in `frontend/src/lib/api-client`), since axios can't stream response bodies in the browser. It refreshes the token once on a 401, like axios.                                                                                                                                                                                                   |
+| Design           | Tokens in `frontend/src/app/globals.css` (Tailwind v4 `@theme`), with a matching dark palette. The web app's fonts are bundled (Geist for headings and text, Instrument Serif italic for emphasis on the public site; the admin app keeps Bricolage Grotesque and Atkinson Hyperlegible Next). Shared components live in `frontend/src/components/ui`.                                     |
+| Mobile           | The sidebar becomes a drawer below 768 px. Inputs use 16 px text so iOS doesn't zoom, tap targets are at least 44 px, and layouts use `dvh` and safe-area insets.                                                                                                                                                                                                                          |
 
 ## Deployment
 
 | Piece            | Where                                                                                                                                                                                                                              |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Images           | `infra/docker/node.Dockerfile` (api, worker, migrate) and `infra/docker/web.Dockerfile`, built by `infra/scripts/build-images.sh`                                                                                                  |
-| Web app          | Vercel, from `apps/web` on every push to `main` (previews for pull requests). It shares a site with the API so the `SameSite=Strict` sign-in cookie works                                                                          |
+| Web app          | Vercel, from `frontend` on every push to `main` (previews for pull requests). It shares a site with the API so the `SameSite=Strict` sign-in cookie works                                                                          |
 | Production stack | `infra/deploy/docker-compose.prod.yml` with profiles: apps (always), `web` (the web app, when not on Vercel), `edge` (Caddy + HTTPS), `data` (databases on the host), `voice` (LiveKit and the voice agent), `tools` (migrate job) |
 | Deploy           | `.github/workflows/deploy.yml` runs after CI passes on `main`: build, push to ECR, run `infra/deploy/deploy.sh` on EC2 through SSM                                                                                                 |
 | Secrets          | SSM Parameter Store under `/hivemind/prod`, written to a root-only `.env` on each deploy                                                                                                                                           |
@@ -422,10 +464,10 @@ Setup steps: [infra/aws/README.md](../infra/aws/README.md).
 - **Configuration:** Each app validates its environment with Zod at startup (`parseEnv`) and fails fast with every problem listed. Locally, `.env` at the repo root is loaded; in containers, variables come from the environment.
 - **Errors:** Every error response has the shape `{ error: { code, message, requestId?, details? } }`.
 - **Health:** Services expose `GET /health` (liveness). The API also exposes `GET /health/ready`, which checks every dependency with a timeout and returns 503 if any is down. Dependency error details are hidden in production.
-- **Logging:** Structured JSON through `@hivemind/logger`. Passwords, tokens, API keys, and auth headers are redacted.
+- **Logging:** Structured JSON through `backend/src/lib/logger`. Passwords, tokens, API keys, and auth headers are redacted.
 - **Shutdown:** Apps close servers, workers, and connections on `SIGTERM` before exiting, with a forced exit after a timeout.
-- **Jobs:** Queue names and payload schemas live in `@hivemind/queue`. Workers validate payloads; bad input fails without retries.
-- **Imports:** Workspace packages are imported by name (`@hivemind/db`), never by relative path across packages.
+- **Jobs:** Queue names and payload schemas live in `backend/src/lib/queue`. Workers validate payloads; bad input fails without retries.
+- **Imports:** The backend uses relative imports; the frontend uses the `@/` alias for `frontend/src`. Only `@hivemind/contracts` is imported by package name, from both sides.
 
 ## Security baseline
 

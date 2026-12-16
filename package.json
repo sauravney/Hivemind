@@ -19,10 +19,11 @@
     "infra:up": "docker compose -f infra/docker/docker-compose.yml up -d --wait",
     "infra:down": "docker compose -f infra/docker/docker-compose.yml down",
     "infra:logs": "docker compose -f infra/docker/docker-compose.yml logs -f",
-    "db:generate": "pnpm --filter @hivemind/db db:generate",
-    "db:migrate": "pnpm --filter @hivemind/db db:migrate",
-    "db:studio": "pnpm --filter @hivemind/db db:studio",
-    "test:e2e": "pnpm --filter @hivemind/web test:e2e"
+    "db:generate": "pnpm --filter @hivemind/backend db:generate",
+    "db:migrate": "pnpm --filter @hivemind/backend db:migrate",
+    "db:studio": "pnpm --filter @hivemind/backend db:studio",
+    "test:e2e": "pnpm --filter @hivemind/frontend test:e2e",
+    "mock-gateway": "pnpm --filter @hivemind/backend mock-gateway"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

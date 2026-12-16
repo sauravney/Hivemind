@@ -28,18 +28,18 @@ This plan turns the existing codebase into that product in 8 phases. Each phase 
 
 ## What is reused
 
-| Need                      | Existing code                                                                         |
-| ------------------------- | ------------------------------------------------------------------------------------- |
-| Login, companies, humans  | `apps/api/src/modules/{auth,users,workspaces,members}`                                |
-| Messages and live replies | `apps/api/src/modules/chat` (threads, messages, SSE streaming, agent runs)            |
-| Employees using tools     | `packages/ai/src/agent/react.ts`, tool registry, approvals that survive restarts      |
-| Managers delegating       | `packages/ai/src/agent/orchestrator.ts` team mode                                     |
-| Docs and search           | `apps/api/src/modules/documents`, `packages/storage`, `apps/worker` ingestion, Qdrant |
-| Role playbooks            | `apps/api/src/modules/skills`                                                         |
-| Employee memory           | `packages/memory`                                                                     |
-| Background work           | `apps/worker`, `packages/queue` (BullMQ)                                              |
-| Cost control              | Usage ledger and daily spend cap in `packages/ai`                                     |
-| Tool approval settings    | `apps/api/src/modules/policies`                                                       |
+| Need                      | Existing code                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Login, companies, humans  | `backend/src/{routes,controllers,services,repositories}/{auth,users,workspaces,members}.*`                   |
+| Messages and live replies | `backend/src/services/chat.*` (threads, messages, SSE streaming, agent runs)                                 |
+| Employees using tools     | `backend/src/lib/ai/agent/react.ts`, tool registry, approvals that survive restarts                          |
+| Managers delegating       | `backend/src/lib/ai/agent/orchestrator.ts` team mode                                                         |
+| Docs and search           | `backend/src/services/documents.service.ts`, `backend/src/lib/storage`, `backend/src/workers/ingest`, Qdrant |
+| Role playbooks            | `backend/src/services/skills.service.ts`                                                                     |
+| Employee memory           | `backend/src/lib/memory`                                                                                     |
+| Background work           | `backend/src/workers`, `backend/src/lib/queue` (BullMQ)                                                      |
+| Cost control              | Usage ledger and daily spend cap in `backend/src/lib/ai`                                                     |
+| Tool approval settings    | `backend/src/services/policies.service.ts`                                                                   |
 
 ---
 
@@ -144,8 +144,8 @@ Remove everything outside the product, keep everything above.
 | ----- | ------------------------- | -------------------------------------------------------------- |
 | 0     | Baseline                  | Done                                                           |
 | 1     | Strip down                | Done (unused database tables are dropped in Phase 2's cleanup) |
-| 2     | Org chart and employees   | Not started                                                    |
-| 3     | Slack-style conversations | Not started                                                    |
+| 2     | Org chart and employees   | Done                                                           |
+| 3     | Slack-style conversations | Done                                                           |
 | 4     | Tickets and docs          | Not started                                                    |
 | 5     | Delegation and discussion | Not started                                                    |
 | 6     | Background work           | Not started                                                    |

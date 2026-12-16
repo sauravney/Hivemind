@@ -214,9 +214,9 @@ Run the **Deploy** workflow from the Actions tab (or push to `main`). It:
 
 ## Web app on Vercel
 
-The web app (`apps/web`) deploys to Vercel from this repository: every push to `main` is a production deploy, and pull requests get previews. Vercel skips the build when nothing the web app uses has changed. One-time setup:
+The web app (`frontend`) deploys to Vercel from this repository: every push to `main` is a production deploy, and pull requests get previews. Vercel skips the build when nothing the web app uses has changed. One-time setup:
 
-1. Import the repository in Vercel with **Root Directory** `apps/web`, framework Next.js, Node.js 24.
+1. Import the repository in Vercel with **Root Directory** `frontend`, framework Next.js, Node.js 24.
 2. Set these environment variables for Production and Preview. They are compiled into the app, so redeploy after changing them:
 
    | Variable              | Value                     |

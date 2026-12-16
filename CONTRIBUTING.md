@@ -16,7 +16,7 @@
 - Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DECISIONS.md](docs/DECISIONS.md) before larger changes. Record new architectural choices in DECISIONS.md.
 - Validate all external input with Zod: environment, request bodies, job payloads, model output.
 - New API features follow the module layout in ARCHITECTURE.md.
-- No `console.log`; use `@hivemind/logger`.
+- No `console.log`; use the logger in `backend/src/lib/logger`.
 - Every feature ships with tests: integration tests for API routes, unit tests where logic is non-trivial.
 - Never commit secrets. `.env` is ignored; add new variables to `.env.example` with a safe placeholder.
 - Put ideas that are out of scope for the current change in [docs/BACKLOG.md](docs/BACKLOG.md).

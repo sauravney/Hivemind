@@ -50,13 +50,13 @@ node_service() {
     --build-arg "ENTRY=$entry" "$@"
 }
 
-node_service api @hivemind/api dist/server.mjs
+# api, worker, and migrate are three entry points of the same backend package.
+node_service api @hivemind/backend dist/server.mjs
 # The worker turns uploaded recordings into small speech audio with ffmpeg before transcribing.
-node_service worker @hivemind/worker dist/worker.mjs --build-arg SYSTEM_PACKAGES=ffmpeg
-node_service migrate @hivemind/db dist/migrate.mjs
+node_service worker @hivemind/backend dist/worker.mjs --build-arg SYSTEM_PACKAGES=ffmpeg
+node_service migrate @hivemind/backend dist/migrate.mjs
 if [[ "${BUILD_WEB:-true}" != "false" ]]; then
   build web infra/docker/web.Dockerfile \
-    --build-arg APP=web \
     --build-arg "NEXT_PUBLIC_API_URL=$PUBLIC_API_URL"
 fi
 
