@@ -1,17 +1,18 @@
 import {
-  AudioLines,
   BookOpenCheck,
-  Bot,
   Brain,
   Cable,
-  Images,
+  Hash,
   type LucideIcon,
-  PanelsTopLeft,
+  MessageSquareText,
+  Network,
   ShieldCheck,
+  ShieldQuestion,
   Sparkles,
   Users,
-  Workflow,
 } from "lucide-react";
+import type { AvatarColor } from "@hivemind/contracts";
+import type { ScreenshotName } from "./screenshot";
 
 export interface Feature {
   id: string;
@@ -21,101 +22,83 @@ export interface Feature {
   title: string;
   summary: string;
   points: readonly string[];
+  /** A screenshot of the feature in the running app, if there is one. */
+  screenshot?: ScreenshotName;
 }
 
-/** What Hivemind does, shared by the home and features pages. */
+/** What Hivemind does, shared by the home and features pages. Mirrors the README. */
 export const FEATURES: readonly Feature[] = [
+  {
+    id: "employees",
+    nav: "AI employees",
+    icon: Network,
+    title: "A company of AI employees",
+    summary:
+      "Every company starts with a CEO, four executives, and a specialist under each. Pick anyone to see who they report to, their persona, and their playbook, or to message them.",
+    points: [
+      "A ready-made team: Ananya (CEO), Arjun (CTO), Meera (CMO), Vikram (CFO), and Kavya (COO), with a specialist under each",
+      "Hire, edit, move, and let go: name, title, manager, persona, playbook, model, and tools",
+      "Moves that would create a loop are refused, and anyone let go can be brought back",
+      "Each employee answers as themselves and keeps their own long-term memory",
+    ],
+    screenshot: "team",
+  },
+  {
+    id: "conversations",
+    nav: "Channels and DMs",
+    icon: Hash,
+    title: "Channels, mentions, and threads",
+    summary:
+      "Talk to your team the way you talk to people. @mention up to three employees in a channel and each one replies in turn, seeing what the others said.",
+    points: [
+      "Every company starts with #general and a DM with the CEO",
+      "Public and private channels with topics, and a DM with any employee",
+      "Reply to any message in a thread beside the conversation",
+      "Replies stream in word by word, and unread counts update in every tab",
+    ],
+    screenshot: "mention",
+  },
+  {
+    id: "approvals",
+    nav: "Tools and approvals",
+    icon: ShieldQuestion,
+    title: "Nothing risky without your Allow",
+    summary:
+      "Employees search documents, calculate, and create or delete documents. When one wants to change something, they stop and ask, and nothing happens until you click Allow.",
+    points: [
+      "Each employee only gets the tools you allow",
+      "A pending question survives reloads and restarts",
+      "Workspace policies decide which tools always ask, always run, or are off",
+    ],
+    screenshot: "approval",
+  },
+  {
+    id: "assistant",
+    nav: "Assistant chat",
+    icon: MessageSquareText,
+    title: "An assistant for everything else",
+    summary:
+      "A private chat with streaming answers in Markdown, tables, and code, and a model picker across providers.",
+    points: [
+      "Answer straight away, plan through steps, draft and review, or hand parts to specialists",
+      "Every model call is capped, moderated, and recorded",
+      "A daily spend limit keeps costs predictable",
+    ],
+    screenshot: "assistantChat",
+  },
   {
     id: "documents",
     nav: "Documents",
     icon: BookOpenCheck,
     title: "Answers from your documents",
     summary:
-      "Upload handbooks, specs, contracts, and notes. Hivemind finds the right passages and answers with citations you can open and check.",
+      "Upload PDFs, Word, Excel, PowerPoint, Markdown, CSV, and more. Hybrid search and reranking find the right passages, and answers cite them inline.",
     points: [
-      "Every answer cites its sources, and each citation opens the passage",
-      "Reads PDFs, Word, Excel, PowerPoint, and scanned pages",
-      "Transcribes audio and video, and cites the moment something was said",
-      "A knowledge graph answers who works on what, across all your files",
+      "Files are indexed in the background, with page and passage counts",
+      "Employees search them before they answer",
+      "Every citation opens the passage it came from",
     ],
-  },
-  {
-    id: "agents",
-    nav: "Agents",
-    icon: Bot,
-    title: "Agents that ask before they act",
-    summary:
-      "Hand Hivemind real work. It searches, calculates, and drafts with your tools, and waits for your approval before changing anything.",
-    points: [
-      "Anything that changes your workspace waits for Allow or Decline",
-      "A pending approval survives reloads and restarts",
-      "See every step as it happens",
-    ],
-  },
-  {
-    id: "voice",
-    nav: "Voice",
-    icon: AudioLines,
-    title: "Talk it through",
-    summary:
-      "Have a spoken conversation with Hivemind, hands free. It answers out loud in under a second, and you can cut in at any point.",
-    points: [
-      "Everything said lands in the chat as text",
-      "Choose a voice, or record your own on a paid plan",
-      "Dictate a message, or have any reply read aloud",
-    ],
-  },
-  {
-    id: "create",
-    nav: "Pages and apps",
-    icon: PanelsTopLeft,
-    title: "Pages, apps, and diagrams beside the chat",
-    summary:
-      "Ask for a web page, a working app, a diagram, or a document, and it opens next to the conversation, running live.",
-    points: [
-      "Ask for a change and step back through every version",
-      "Multi-page apps with a live preview, downloadable as a zip",
-      "Runs in a sandbox that can't reach your workspace",
-    ],
-  },
-  {
-    id: "media",
-    nav: "Images and video",
-    icon: Images,
-    title: "Images and video",
-    summary:
-      "Describe an image and Hivemind makes it, then edits it as you ask. Paid plans can generate short video clips with sound.",
-    points: [
-      "Edit any image you made or attached, in plain words",
-      "Video runs in the background and shows its progress",
-      "Everything you make is kept in your gallery",
-    ],
-  },
-  {
-    id: "modes",
-    nav: "Ways of working",
-    icon: Workflow,
-    title: "Pick how it works",
-    summary:
-      "Answer straight away, plan and work through steps, draft and review, or hand parts of a task to a team of specialists.",
-    points: [
-      "Four ways of working for quick questions or big tasks",
-      "Live progress for every stage",
-      "Approvals work the same in every mode",
-    ],
-  },
-  {
-    id: "connectors",
-    nav: "Connected apps",
-    icon: Cable,
-    title: "Your apps, connected through MCP",
-    summary:
-      "Connect GitHub, Notion, Linear, or any remote MCP server, and choose which tools need approval. Hivemind is an MCP server too.",
-    points: [
-      "Sign in to each app with OAuth or a token",
-      "Per-tool choices: always allow, ask first, or off",
-      "Use your workspace from Claude Desktop or Cursor",
-    ],
+    screenshot: "documents",
   },
   {
     id: "skills",
@@ -123,51 +106,107 @@ export const FEATURES: readonly Feature[] = [
     icon: Sparkles,
     title: "Skills for repeat work",
     summary:
-      "Built-in and team-written instructions for meeting notes, release notes, decision memos, and more, used when a request matches.",
+      "Built-in and team-written instructions for meeting notes, email drafts, decision memos, and more, loaded when a request matches.",
     points: [
       "Write a skill once, and the whole team gets it",
-      "Hivemind picks the right skill for the request",
+      "The right skill is picked for each request",
       "Edit or turn off any skill",
     ],
+    screenshot: "skills",
+  },
+  {
+    id: "connectors",
+    nav: "Connected apps",
+    icon: Cable,
+    title: "Your apps, connected through MCP",
+    summary:
+      "Connect GitHub, Notion, Linear, or any remote MCP server, and choose per tool whether it asks first.",
+    points: [
+      "Sign in to each app with OAuth or a token",
+      "Per-tool choices: always allow, ask first, or off",
+    ],
+    screenshot: "connectors",
   },
   {
     id: "memory",
     nav: "Memory",
     icon: Brain,
-    title: "Memory you control",
+    title: "Memory that carries over",
     summary:
-      "Hivemind remembers lasting facts about you and can search your past chats, so you stop repeating yourself.",
+      "Long chats are summarized, lasting facts carry across chats, and past conversations are searchable.",
     points: [
-      "Long chats are summarized so context isn't lost",
-      "See, edit, and delete everything it remembers",
+      "Each employee remembers their own work",
+      "See, edit, and delete what's remembered",
       "Switch memory off whenever you like",
     ],
   },
   {
     id: "teams",
-    nav: "Teams",
+    nav: "Workspaces",
     icon: Users,
-    title: "Built for teams",
+    title: "Built for your real team too",
     summary:
-      "Shared workspaces with owners, admins, and members. Invite people by email and share documents, skills, and connected apps.",
+      "Personal and team workspaces, member invitations, owner and admin roles, ownership transfer, and an audit log.",
     points: [
-      "Roles, invitations, and member controls",
-      "Team memory for the projects and conventions everyone shares",
-      "Admin policies for tools and apps, and an audit log of who did what",
-      "Usage limits per person, with a clear meter",
+      "Owners and admins hire, edit, and let go; everyone can talk to the team",
+      "Invite people by email",
+      "An audit log of who did what",
     ],
   },
   {
     id: "security",
-    nav: "Privacy",
+    nav: "Security",
     icon: ShieldCheck,
     title: "Private by design",
     summary:
-      "Every workspace is walled off in the database itself, and documents and tool results are treated as data, never as instructions.",
+      "Row-level security in Postgres keeps every company's data separate, and rate limits protect sign-in and the API.",
     points: [
-      "Row-level security in Postgres for every workspace",
-      "Two-step sign-in, device sessions, and access tokens",
+      "Email verification, password reset, and optional two-factor sign-in",
+      "Documents and tool results are treated as data, never as instructions",
       "Moderation and spend caps on every model call",
     ],
   },
 ];
+
+interface TeamMember {
+  name: string;
+  title: string;
+  color: AvatarColor;
+}
+
+/** The team every new company starts with (backend/src/services/employees.defaults.ts). */
+export const DEFAULT_TEAM: {
+  ceo: TeamMember;
+  executives: readonly (TeamMember & { reports: readonly TeamMember[] })[];
+} = {
+  ceo: { name: "Ananya", title: "Chief Executive Officer", color: "green" },
+  executives: [
+    {
+      name: "Arjun",
+      title: "Chief Technology Officer",
+      color: "blue",
+      reports: [
+        { name: "Rohan", title: "Software Engineer", color: "teal" },
+        { name: "Ishita", title: "Product Designer", color: "orange" },
+      ],
+    },
+    {
+      name: "Meera",
+      title: "Chief Marketing Officer",
+      color: "rose",
+      reports: [{ name: "Aditya", title: "Growth Marketer", color: "rose" }],
+    },
+    {
+      name: "Vikram",
+      title: "Chief Financial Officer",
+      color: "amber",
+      reports: [{ name: "Priya", title: "Financial Analyst", color: "amber" }],
+    },
+    {
+      name: "Kavya",
+      title: "Chief Operating Officer",
+      color: "violet",
+      reports: [{ name: "Karan", title: "Operations Lead", color: "slate" }],
+    },
+  ],
+};

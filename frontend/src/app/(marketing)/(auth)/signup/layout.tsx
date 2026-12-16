@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
   title: "Create your account",
-  description: "Create a free Hivemind account: an AI workspace for your documents and tools.",
+  description: "Create a free Hivemind account: a workspace for your company of AI employees.",
   path: "/signup",
 });
 

@@ -26,7 +26,6 @@ const sections = [
       "Passwords are hashed with Argon2id. Sessions use short-lived tokens and a refresh cookie the page itself can't read, rotated on every use, with reuse detection.",
       "Two-step sign-in with an authenticator app, plus recovery codes.",
       "See every signed-in device and sign any one out. Changing your password signs out the rest.",
-      "Sign in with Google or GitHub, or with a texted code.",
     ],
   },
   {
@@ -41,17 +40,17 @@ const sections = [
   {
     title: "Visibility for admins",
     points: [
-      "An audit log of sign-ins, member changes, tokens, connected apps, and deleted documents, kept for a year.",
-      "Removing someone ends their access tokens and connected apps in that workspace.",
+      "An audit log of sign-ins, member changes, connected apps, and deleted documents, kept for a year.",
+      "Removing someone ends their access to that workspace and the apps they connected there.",
       "Owners can delete a team workspace and everything in it.",
       "Admins choose which tools ask first and which connected apps are allowed.",
     ],
   },
   {
-    title: "Things it makes are fenced in",
+    title: "AI employees work within limits",
     points: [
-      "Pages and apps Hivemind builds run in a sandbox that can't reach your workspace, your session, or your files.",
-      "A copy of your voice is made only from a recording of you reading a one-time code, and you can delete it.",
+      "Each AI employee can only use the tools you allow them.",
+      "Only owners and admins can hire, edit, move, or let go of an employee.",
     ],
   },
 ] as const;

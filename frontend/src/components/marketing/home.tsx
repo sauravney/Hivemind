@@ -1,48 +1,43 @@
+import { EmployeeAvatar } from "@/components/employees/employee-avatar";
 import { Button, cn, HivemindMark } from "@/components/ui";
-import { ArrowUpRight, Check, FileText, Mic } from "lucide-react";
+import { ArrowUpRight, AtSign, FileText } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { FeatureSlider, Slide } from "./feature-slider";
-import { FEATURES } from "./features-data";
+import { DEFAULT_TEAM, FEATURES } from "./features-data";
 import { Parallax, Reveal, ScrollWords } from "./motion";
 import { GlassTile } from "./page-intro";
-import { ProductPreview } from "./product-preview";
+import { Screenshot } from "./screenshot";
 import { COLUMN, CTA_ON_GREEN, HEADING, SERIF } from "./styles";
 
-const WORKS_WITH = ["GitHub", "Notion", "Linear", "Claude Desktop", "Cursor", "Any MCP server"];
+const WORKS_WITH = ["GitHub", "Notion", "Linear", "Any MCP server"];
 
 const STEPS = [
   {
-    title: "Bring in your knowledge",
-    body: "Upload documents and recordings, and connect the apps your team uses. Hivemind indexes them for your workspace only.",
+    title: "Meet your team",
+    body: "Your company starts with a CEO, four executives, and a specialist under each. Hire more, edit their playbooks, or move them around the org chart.",
   },
   {
-    title: "Ask in plain words",
-    body: "Type or talk. Get answers with sources you can open, or hand Hivemind a task and watch it plan the work.",
+    title: "Talk in channels and DMs",
+    body: "@mention up to three employees in a channel and each replies in turn, as themselves. Or DM anyone for a one-on-one.",
   },
   {
     title: "Approve, and it's done",
-    body: "Hivemind asks before it creates, changes, or deletes anything. You stay in charge.",
+    body: "When an employee wants to change something, they stop and ask. Nothing happens until you click Allow.",
   },
+] as const;
+
+/** Phases still to come, from the README. */
+const COMING_NEXT = [
+  ["Tickets and docs", "A board, comments, history, and versioned docs employees can manage."],
+  ["Delegation", "Managers hand work down the org chart and employees discuss with each other."],
+  ["Background work", "Employees keep working while you're away, with standups and notifications."],
 ] as const;
 
 const delay = (seconds: number) => ({ "--delay": `${seconds}s` }) as CSSProperties;
 
-/** The five bars of the Hivemind mark, speaking. */
-function VoiceBars({ className }: { className?: string }) {
-  const bars = ["h-10", "h-20", "h-14", "h-24", "h-12"];
-  return (
-    <div className={cn("flex h-24 items-center justify-center gap-2.5", className)}>
-      {bars.map((height, index) => (
-        <span
-          key={height}
-          className={cn("speak w-6 rounded-full bg-white", height)}
-          style={{ ...delay(index * 0.14), opacity: 1 - index * 0.13 }}
-        />
-      ))}
-    </div>
-  );
-}
+/** Wide screenshots on a slide: the slide is 27rem wide less its padding. */
+const SLIDE_SIZES = "(min-width: 640px) 23rem, 80vw";
 
 /** The home page's content. Also shown behind the log-in and sign-up modal. */
 export function Home() {
@@ -85,18 +80,19 @@ export function Home() {
           <div className={cn(COLUMN, "pt-36 sm:pt-48")}>
             <h1 className="mx-auto mt-8 max-w-5xl text-[2.65rem] leading-[0.98] font-medium tracking-[-0.05em] sm:text-7xl lg:text-[5.75rem]">
               <span className="rise block" style={delay(0.08)}>
-                Understand <em className={SERIF}>everything</em>
+                Run a company of
               </span>
               <span className="rise block" style={delay(0.2)}>
-                your team knows
+                <em className={SERIF}>AI employees</em>
               </span>
             </h1>
             <p
               className="rise mx-auto mt-7 max-w-2xl text-lg leading-relaxed text-white/75 sm:text-xl"
               style={delay(0.32)}
             >
-              Hivemind is the AI workspace that reads your documents, works with your tools, and
-              asks before it acts. Answers come with sources your whole team can check.
+              A Slack-like workspace where AI employees sit in an org chart, from a CEO down to
+              specialists. Talk to them in channels and DMs, and they answer as themselves. Anything
+              risky waits for your approval.
             </p>
             <div
               className="rise mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row"
@@ -120,7 +116,12 @@ export function Home() {
         <div className="relative z-10 mx-auto -mt-44 max-w-5xl px-2 sm:-mt-60 sm:px-6">
           <Parallax from="page" speed={-0.05}>
             <div className="rise" style={delay(0.6)}>
-              <ProductPreview />
+              <Screenshot
+                name="channelThread"
+                preload
+                sizes="(min-width: 1024px) 61rem, 100vw"
+                className="rounded-[1.25rem] sm:rounded-3xl"
+              />
             </div>
           </Parallax>
           <Parallax
@@ -130,28 +131,42 @@ export function Home() {
           >
             <div className="drift border-line -rotate-3 rounded-2xl border bg-white p-4 text-left text-sm shadow-[0_30px_60px_-30px_rgba(6,36,30,0.5)]">
               <p className="text-muted flex items-center gap-2 text-xs">
-                <FileText className="size-3.5" /> Launch plan.pdf, page 4
+                <AtSign className="size-3.5" /> Mention anyone
               </p>
-              <p className="mt-2 leading-snug">
-                &ldquo;Legal sign-off is{" "}
-                <mark className="bg-mint text-ink rounded px-0.5">due 14 August</mark>
-                .&rdquo;
-              </p>
+              <ul className="mt-3 flex flex-col gap-2.5">
+                {DEFAULT_TEAM.executives.slice(0, 2).map((person) => (
+                  <li key={person.name} className="flex items-center gap-2.5">
+                    <EmployeeAvatar name={person.name} color={person.color} size="sm" />
+                    <span className="leading-tight">
+                      <span className="block font-medium">{person.name}</span>
+                      <span className="text-muted text-xs">{person.title}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </Parallax>
           <Parallax
             from="page"
             speed={-0.24}
-            className="absolute top-64 -right-20 z-10 hidden w-56 xl:block"
+            className="absolute top-64 -right-20 z-10 hidden w-60 xl:block"
           >
             <div
               className="drift green-panel grain relative isolate rotate-3 overflow-hidden rounded-2xl p-4 text-left text-sm text-white shadow-[0_30px_60px_-30px_rgba(6,36,30,0.6)]"
               style={delay(1.5)}
             >
               <p className="flex items-center gap-2 text-xs text-white/70">
-                <Mic className="size-3.5" /> Listening
+                <FileText className="size-3.5" /> Ananya wants to create
               </p>
-              <VoiceBars className="mt-1 h-16 scale-75" />
+              <p className="mt-1.5 font-medium">launch-brief.md</p>
+              <div className="mt-3 flex gap-2">
+                <span className="text-forest rounded-full bg-white px-4 py-1.5 text-xs font-medium">
+                  Allow
+                </span>
+                <span className="rounded-full border border-white/25 px-4 py-1.5 text-xs font-medium">
+                  Decline
+                </span>
+              </div>
             </div>
           </Parallax>
         </div>
@@ -169,7 +184,7 @@ export function Home() {
                 aria-hidden={copy === 1}
                 className="flex shrink-0 items-center gap-14 pr-14 text-2xl font-medium tracking-[-0.03em] sm:text-3xl"
               >
-                {[...WORKS_WITH, ...WORKS_WITH].map((name, index) => (
+                {[...WORKS_WITH, ...WORKS_WITH, ...WORKS_WITH].map((name, index) => (
                   <li key={index} className="text-forest/80 flex items-center gap-14">
                     {name}
                     <span className="bg-mint size-2.5 rotate-45 rounded-[3px]" />
@@ -184,177 +199,74 @@ export function Home() {
       <section className={cn(COLUMN, "py-28 sm:py-40")}>
         <ScrollWords
           className="text-forest mx-auto max-w-5xl text-[1.9rem] leading-[1.18] font-medium tracking-[-0.035em] sm:text-5xl sm:leading-[1.12]"
-          text="Your team's knowledge is scattered across documents, recordings, and a dozen apps. Hivemind fits the pieces together: answers with sources you can check, work done with your tools, and nothing changed without your say."
+          text="Every employee has their own role, manager, persona, playbook, tools, and memory. Ask the CEO for a plan and she splits the work across her team; ask the CFO for numbers and he searches your documents first. You stay in charge of anything that matters."
         />
       </section>
 
-      <section id="features" aria-labelledby="features-title" className="scroll-mt-24">
+      {/* The org chart: the default team drawn out, beside the real Team page. */}
+      <section aria-labelledby="team-title" className={COLUMN}>
+        <Reveal>
+          <h2 id="team-title" className={cn(HEADING, "max-w-3xl")}>
+            Your AI team, <em className={SERIF}>ready on day one</em>
+          </h2>
+          <p className="text-muted mt-5 max-w-2xl text-lg leading-relaxed">
+            {feature("employees").summary}
+          </p>
+        </Reveal>
+        <div className="mt-14 grid items-start gap-10 lg:grid-cols-[22rem_1fr]">
+          <Reveal>
+            <OrgChart />
+          </Reveal>
+          <Reveal delay={0.1}>
+            <Screenshot name="team" sizes="(min-width: 1024px) 44rem, 100vw" />
+          </Reveal>
+        </div>
+      </section>
+
+      <section
+        id="features"
+        aria-labelledby="features-title"
+        className="scroll-mt-24 pt-28 sm:pt-40"
+      >
         <Reveal className={COLUMN}>
           <h2 id="features-title" className={cn(HEADING, "max-w-3xl")}>
-            One workspace for every question and <em className={SERIF}>every task</em>
+            Everything your team does, <em className={SERIF}>in one workspace</em>
           </h2>
           <p className="text-muted mt-5 max-w-xl text-lg leading-relaxed">
-            Your documents, your apps, and the most capable AI models, fitted together, with you in
-            control.
+            Channels, DMs, documents, skills, and connected apps, with you approving anything that
+            changes your workspace.
           </p>
         </Reveal>
 
         {/* Not inside Reveal: the slider pins itself to the screen and is far taller than it. */}
         <div className="mt-12">
           <FeatureSlider label="What Hivemind does">
-            <Slide tone="white" label="Documents" title={feature("documents").title}>
-              <div className="bg-paper rounded-2xl p-5 text-sm leading-relaxed">
-                <p>
-                  Refunds in the EU are allowed within 14 days of purchase
-                  <Cite n={1} />, and annual plans are refunded for the unused months
-                  <Cite n={2} />.
-                </p>
-                <div className="border-line mt-4 rounded-xl border bg-white p-4">
-                  <p className="text-muted text-xs">Refund policy.pdf, page 3</p>
-                  <p className="mt-1.5">
-                    &ldquo;Customers may cancel within{" "}
-                    <mark className="bg-mint text-ink rounded px-0.5">14 days of purchase</mark> for
-                    a full refund.&rdquo;
-                  </p>
-                </div>
-              </div>
+            <Slide tone="white" label="Mentions" title="@mention anyone and they reply in turn">
+              <Screenshot name="mention" sizes={SLIDE_SIZES} />
             </Slide>
-
-            <Slide tone="green" label="Voice" title="Talk it through, and cut in whenever you like">
-              <VoiceBars />
-              <p className="mt-6 text-center text-lg leading-snug text-white/90">
-                &ldquo;Legal review is due on the fourteenth, so I&apos;d settle that first.&rdquo;
-              </p>
+            <Slide tone="mint" label="DMs and tools" title="Ask in a DM, get the numbers">
+              <Screenshot name="dmTools" sizes={SLIDE_SIZES} />
             </Slide>
-
-            <Slide tone="mint" label="Agents" title={feature("agents").title}>
-              <div className="rounded-2xl bg-white p-5 text-sm shadow-[0_20px_40px_-28px_rgba(6,36,30,0.4)]">
-                <p className="text-muted flex items-center gap-2.5">
-                  <span className="bg-mint text-forest grid size-5 place-items-center rounded-full">
-                    <Check className="size-3.5" />
-                  </span>
-                  Found 3 tickets with no activity in 60 days
-                </p>
-                <p className="mt-4 text-base font-medium">Close 3 tickets in Linear?</p>
-                <div className="mt-3.5 flex gap-2">
-                  <span className="bg-forest rounded-full px-5 py-2 text-xs font-medium text-white">
-                    Allow
-                  </span>
-                  <span className="border-line rounded-full border px-5 py-2 text-xs font-medium">
-                    Decline
-                  </span>
-                </div>
-              </div>
+            <Slide tone="green" label="Approvals" title={feature("approvals").title}>
+              <Screenshot name="approval" sizes={SLIDE_SIZES} className="border-white/15" />
             </Slide>
-
-            <Slide
-              tone="white"
-              label="Pages and apps"
-              title="Working pages and apps, beside the chat"
-            >
-              <div className="border-line overflow-hidden rounded-2xl border text-sm">
-                <div className="border-line bg-paper flex items-center justify-between border-b px-4 py-2.5 text-xs">
-                  <span className="font-medium">Seat calculator</span>
-                  <span className="text-muted">Version 2 of 3</span>
-                </div>
-                <div className="p-5">
-                  <p className="text-muted">People on the team</p>
-                  <p className="mt-1 text-3xl font-medium tracking-[-0.03em]">12</p>
-                  <div className="bg-line relative mt-4 h-1.5 rounded-full">
-                    <span className="bg-accent absolute inset-y-0 left-0 w-[46%] rounded-full" />
-                    <span className="border-accent absolute top-1/2 left-[46%] size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-white" />
-                  </div>
-                  <p className="border-line mt-5 flex items-baseline justify-between border-t pt-4">
-                    <span className="text-muted">Each month</span>
-                    <span className="text-xl font-medium tracking-[-0.02em]">$360</span>
-                  </p>
-                </div>
-              </div>
+            <Slide tone="white" label="Assistant chat" title={feature("assistant").title}>
+              <Screenshot name="assistantChat" sizes={SLIDE_SIZES} />
             </Slide>
-
-            <Slide tone="mint" label="Connected apps" title="Your apps, connected, on your terms">
-              <ul className="flex flex-col gap-2 text-sm">
-                {[
-                  ["GitHub", "Ask first"],
-                  ["Notion", "Always allow"],
-                  ["Linear", "Ask first"],
-                ].map(([app, policy]) => (
-                  <li
-                    key={app}
-                    className="flex items-center justify-between rounded-2xl bg-white px-4 py-3.5"
-                  >
-                    <span className="flex items-center gap-3 font-medium">
-                      <span className="bg-forest grid size-8 place-items-center rounded-full text-xs text-white">
-                        {app?.[0]}
-                      </span>
-                      {app}
-                    </span>
-                    <span className="text-muted">{policy}</span>
-                  </li>
-                ))}
-              </ul>
+            <Slide tone="mint" label="Documents" title={feature("documents").title}>
+              <Screenshot name="documents" sizes={SLIDE_SIZES} />
             </Slide>
-
-            <Slide tone="green" label="Images and video" title="Describe it, and Hivemind makes it">
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  "from-[#b9efc8] to-[#2c8f79]",
-                  "from-[#f3f7f4] to-[#86dcae]",
-                  "from-[#2c8f79] to-[#0a3129]",
-                  "from-[#86dcae] to-[#1f6f64]",
-                  "from-[#1f6f64] to-[#b9efc8]",
-                  "from-[#ffffff] to-[#b9efc8]",
-                ].map((gradient, index) => (
-                  <span
-                    key={gradient}
-                    className={cn(
-                      "aspect-square rounded-xl bg-gradient-to-br ring-1 ring-white/15",
-                      gradient,
-                      index === 1 && "col-span-2 aspect-auto",
-                    )}
-                  />
-                ))}
-              </div>
+            <Slide tone="white" label="Skills" title={feature("skills").title}>
+              <Screenshot name="skills" sizes={SLIDE_SIZES} />
             </Slide>
-
-            <Slide tone="white" label="Ways of working" title={feature("modes").title}>
-              <div className="bg-paper grid grid-cols-4 gap-1 rounded-full p-1 text-center text-sm">
-                {["Answer", "Plan", "Review", "Team"].map((mode) => (
-                  <span
-                    key={mode}
-                    className={
-                      mode === "Plan"
-                        ? "bg-forest rounded-full py-2.5 font-medium text-white"
-                        : "text-muted py-2.5"
-                    }
-                  >
-                    {mode}
-                  </span>
-                ))}
-              </div>
-              <ol className="mt-5 flex flex-col gap-2.5 text-sm">
-                {["Read the launch plan", "List what's still open", "Draft the checklist"].map(
-                  (step, index) => (
-                    <li key={step} className="flex items-center gap-3">
-                      <span
-                        className={cn(
-                          "grid size-5 place-items-center rounded-full text-[0.65rem]",
-                          index < 2 ? "bg-mint text-forest" : "border-line text-muted border",
-                        )}
-                      >
-                        {index < 2 ? <Check className="size-3" /> : index + 1}
-                      </span>
-                      <span className={index < 2 ? "" : "text-muted"}>{step}</span>
-                    </li>
-                  ),
-                )}
-              </ol>
+            <Slide tone="green" label="Connected apps" title={feature("connectors").title}>
+              <Screenshot name="connectors" sizes={SLIDE_SIZES} className="border-white/15" />
             </Slide>
           </FeatureSlider>
         </div>
 
         <ul className={cn(COLUMN, "mt-24 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4")}>
-          {["skills", "memory", "teams", "security"].map(feature).map((item, index) => (
+          {["conversations", "memory", "teams", "security"].map(feature).map((item, index) => (
             <Reveal as="li" key={item.id} delay={index * 0.08}>
               <span className="bg-paper text-forest grid size-11 place-items-center rounded-full">
                 <item.icon aria-hidden="true" className="size-5" />
@@ -384,7 +296,7 @@ export function Home() {
       <section aria-labelledby="how-title" className={cn(COLUMN, "pt-28 sm:pt-40")}>
         <Reveal>
           <h2 id="how-title" className={cn(HEADING, "max-w-2xl")}>
-            From scattered files to answers <em className={SERIF}>in minutes</em>
+            From sign-up to a working team <em className={SERIF}>in minutes</em>
           </h2>
         </Reveal>
         <ol className="mt-14">
@@ -426,36 +338,37 @@ export function Home() {
                 <div aria-hidden="true" className="text-sm md:justify-self-end">
                   {index === 0 ? (
                     <ul className="flex w-full flex-col gap-2 md:w-80">
-                      {[
-                        ["Launch plan.pdf", "Indexed"],
-                        ["Support call.mp4", "Transcribed"],
-                        ["Pricing notes.xlsx", "Indexed"],
-                      ].map(([name, status]) => (
+                      {[DEFAULT_TEAM.ceo, ...DEFAULT_TEAM.executives.slice(0, 2)].map((person) => (
                         <li
-                          key={name}
-                          className="bg-paper flex items-center justify-between rounded-2xl px-4 py-3.5"
+                          key={person.name}
+                          className="bg-paper flex items-center gap-3 rounded-2xl px-4 py-3"
                         >
-                          <span className="flex items-center gap-3 font-medium">
-                            <FileText className="text-accent size-4" />
-                            {name}
-                          </span>
-                          <span className="text-muted">{status}</span>
+                          <EmployeeAvatar name={person.name} color={person.color} size="sm" />
+                          <span className="font-medium">{person.name}</span>
+                          <span className="text-muted ml-auto text-xs">{person.title}</span>
                         </li>
                       ))}
                     </ul>
                   ) : index === 1 ? (
                     <div className="flex w-full flex-col gap-3 md:w-80">
                       <p className="bg-forest ml-auto max-w-[85%] rounded-3xl rounded-br-lg px-4 py-3 text-white">
-                        What&apos;s still open before launch?
+                        @Ananya can you get the team aligned on the January launch?
                       </p>
-                      <p className="max-w-[92%] rounded-3xl rounded-bl-lg bg-white px-4 py-3 leading-relaxed">
-                        Three things. Legal review is due on 14 August
-                        <Cite n={1} />, and two more follow from it.
-                      </p>
+                      <div className="flex max-w-[92%] gap-2.5 rounded-3xl rounded-bl-lg bg-white px-4 py-3 leading-relaxed">
+                        <EmployeeAvatar name="Ananya" color="green" size="sm" />
+                        <p>
+                          <span className="font-medium">Ananya</span>{" "}
+                          <span className="text-muted text-xs">CEO</span>
+                          <br />
+                          On it. @Arjun ships the plans, @Meera writes the copy, @Vikram checks the
+                          margin.
+                        </p>
+                      </div>
                     </div>
                   ) : (
                     <div className="w-full rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur md:w-80">
-                      <p className="text-base font-medium">Create the checklist document?</p>
+                      <p className="text-xs text-white/70">Ananya asks</p>
+                      <p className="mt-1 text-base font-medium">Create launch-brief.md?</p>
                       <div className="mt-4 flex gap-2">
                         <span className="text-forest rounded-full bg-white px-5 py-2 text-xs font-medium">
                           Allow
@@ -473,6 +386,56 @@ export function Home() {
         </ol>
       </section>
 
+      {/* On a phone: the two phone screenshots, side by side. */}
+      <section
+        aria-labelledby="phone-title"
+        className={cn(COLUMN, "grid items-center gap-14 pt-28 sm:pt-40 md:grid-cols-2")}
+      >
+        <Reveal>
+          <h2 id="phone-title" className={HEADING}>
+            Your team, <em className={SERIF}>in your pocket</em>
+          </h2>
+          <p className="text-muted mt-5 max-w-md text-lg leading-relaxed">
+            Channels, threads, and DMs work just as well on a phone. Threads open full screen, and
+            unread counts follow you across every open tab and device.
+          </p>
+        </Reveal>
+        <div className="flex justify-center gap-4 sm:gap-6">
+          <Reveal className="w-[45%] max-w-[15rem]">
+            <Screenshot
+              name="phoneChannel"
+              sizes="(min-width: 768px) 15rem, 45vw"
+              className="rounded-[1.75rem]"
+            />
+          </Reveal>
+          <Reveal delay={0.1} className="mt-12 w-[45%] max-w-[15rem]">
+            <Screenshot
+              name="phoneNavigation"
+              sizes="(min-width: 768px) 15rem, 45vw"
+              className="rounded-[1.75rem]"
+            />
+          </Reveal>
+        </div>
+      </section>
+
+      <section aria-labelledby="next-title" className={cn(COLUMN, "py-28 sm:py-40")}>
+        <Reveal>
+          <p className="text-muted text-sm">Coming next</p>
+          <h2 id="next-title" className={cn(HEADING, "mt-3 max-w-3xl")}>
+            A team that keeps <em className={SERIF}>getting better</em>
+          </h2>
+        </Reveal>
+        <ul className="border-line bg-line mt-12 grid gap-px overflow-hidden rounded-[2rem] border md:grid-cols-3">
+          {COMING_NEXT.map(([title, body], index) => (
+            <Reveal as="li" key={title} delay={index * 0.08} className="bg-white p-8">
+              <span className="text-accent font-serif text-4xl italic">{index + 4}</span>
+              <h3 className="mt-4 text-xl font-medium tracking-[-0.02em]">{title}</h3>
+              <p className="text-muted mt-2 leading-relaxed">{body}</p>
+            </Reveal>
+          ))}
+        </ul>
+      </section>
+
       <section className="px-2.5 sm:px-3">
         <div className="green-panel grain relative isolate overflow-hidden rounded-[2rem] px-6 py-28 text-center text-white sm:rounded-[2.5rem] sm:py-40">
           <Parallax speed={0.2} className="absolute top-16 left-[10%] -z-10 hidden md:block">
@@ -487,10 +450,10 @@ export function Home() {
           <Reveal>
             <HivemindMark className="mx-auto size-14 rounded-2xl shadow-[0_20px_40px_-16px_rgba(0,0,0,0.5)]" />
             <h2 className="mx-auto mt-8 max-w-3xl text-[2.6rem] leading-[1.0] font-medium tracking-[-0.045em] sm:text-7xl">
-              Give your team one place <em className={SERIF}>to think</em>
+              Hire your first <em className={SERIF}>AI team</em>
             </h2>
             <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-white/75">
-              Set up a workspace in a minute and invite your team when you&apos;re ready.
+              Set up a company in a minute. Your CEO is waiting in #general.
             </p>
             <Button asChild className={cn(CTA_ON_GREEN, "mt-10")}>
               <Link href="/signup">Get started free</Link>
@@ -502,10 +465,48 @@ export function Home() {
   );
 }
 
-function Cite({ n }: { n: number }) {
+/** The default team as a small org chart: the CEO, then each executive with their reports. */
+function OrgChart() {
   return (
-    <sup className="bg-accent/12 text-accent ml-0.5 rounded px-1 py-px text-[0.65rem] font-semibold">
-      {n}
-    </sup>
+    <div className="bg-paper rounded-[2rem] p-6 text-sm">
+      <TeamCard person={DEFAULT_TEAM.ceo} lead />
+      <ul className="border-line mt-2 ml-5 flex flex-col gap-2 border-l pl-4">
+        {DEFAULT_TEAM.executives.map((exec) => (
+          <li key={exec.name}>
+            <TeamCard person={exec} />
+            <ul className="border-line mt-2 ml-5 flex flex-col gap-2 border-l pl-4">
+              {exec.reports.map((report) => (
+                <li key={report.name}>
+                  <TeamCard person={report} />
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function TeamCard({
+  person,
+  lead = false,
+}: {
+  person: (typeof DEFAULT_TEAM)["ceo"];
+  lead?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-3 rounded-xl bg-white px-3 py-2",
+        lead && "ring-accent/50 ring-2",
+      )}
+    >
+      <EmployeeAvatar name={person.name} color={person.color} size="sm" />
+      <span className="leading-tight">
+        <span className="block font-medium">{person.name}</span>
+        <span className="text-muted text-xs">{person.title}</span>
+      </span>
+    </div>
   );
 }
