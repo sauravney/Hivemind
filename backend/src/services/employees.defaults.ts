@@ -29,7 +29,7 @@ export const DEFAULT_TEAM: readonly DefaultEmployee[] = [
   {
     key: "ceo",
     reportsTo: null,
-    name: "Maya",
+    name: "Ananya",
     title: "Chief Executive Officer",
     department: "Leadership",
     avatarColor: "green",
@@ -65,7 +65,7 @@ export const DEFAULT_TEAM: readonly DefaultEmployee[] = [
   {
     key: "cmo",
     reportsTo: "ceo",
-    name: "Sofia",
+    name: "Meera",
     title: "Chief Marketing Officer",
     department: "Marketing",
     avatarColor: "rose",
@@ -83,7 +83,7 @@ export const DEFAULT_TEAM: readonly DefaultEmployee[] = [
   {
     key: "cfo",
     reportsTo: "ceo",
-    name: "Daniel",
+    name: "Vikram",
     title: "Chief Financial Officer",
     department: "Finance",
     avatarColor: "amber",
@@ -101,7 +101,7 @@ export const DEFAULT_TEAM: readonly DefaultEmployee[] = [
   {
     key: "coo",
     reportsTo: "ceo",
-    name: "Lena",
+    name: "Kavya",
     title: "Chief Operating Officer",
     department: "Operations",
     avatarColor: "violet",
@@ -119,7 +119,7 @@ export const DEFAULT_TEAM: readonly DefaultEmployee[] = [
   {
     key: "engineer",
     reportsTo: "cto",
-    name: "Kai",
+    name: "Rohan",
     title: "Software Engineer",
     department: "Engineering",
     avatarColor: "teal",
@@ -137,7 +137,7 @@ export const DEFAULT_TEAM: readonly DefaultEmployee[] = [
   {
     key: "designer",
     reportsTo: "cto",
-    name: "Noor",
+    name: "Ishita",
     title: "Product Designer",
     department: "Engineering",
     avatarColor: "orange",
@@ -155,7 +155,7 @@ export const DEFAULT_TEAM: readonly DefaultEmployee[] = [
   {
     key: "marketer",
     reportsTo: "cmo",
-    name: "Leo",
+    name: "Aditya",
     title: "Growth Marketer",
     department: "Marketing",
     avatarColor: "rose",
@@ -191,7 +191,7 @@ export const DEFAULT_TEAM: readonly DefaultEmployee[] = [
   {
     key: "ops",
     reportsTo: "coo",
-    name: "Omar",
+    name: "Karan",
     title: "Operations Lead",
     department: "Operations",
     avatarColor: "slate",

@@ -102,7 +102,7 @@ describe("employees", () => {
 
   it("rejects duplicate names, unknown managers, unknown models, and bad input", async () => {
     const { user, base } = await setup();
-    const duplicate = await hire(user, base, { ...recruiter, name: "maya" });
+    const duplicate = await hire(user, base, { ...recruiter, name: "ananya" });
     expect(duplicate.status).toBe(409);
     expect(duplicate.body.error.code).toBe("name_taken");
 

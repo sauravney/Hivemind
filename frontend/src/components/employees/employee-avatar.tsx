@@ -12,7 +12,7 @@ const COLORS: Record<AvatarColor, string> = {
   slate: "bg-slate-600 text-white",
 };
 
-/** Up to two initials: "Maya" → "M", "Ops Lead" → "OL". */
+/** Up to two initials: "Ananya" → "A", "Ops Lead" → "OL". */
 export function initials(name: string): string {
   return name
     .split(/\s+/)

@@ -20,13 +20,13 @@
 
 ## Screenshots
 
-The screenshots below come from the running app with a demo company, Northwind Labs.
+The screenshots below come from the running app, signed in as Saurav Mishra with the default AI team.
 
 ### Your AI team
 
 Every company starts with a CEO, four executives, and a specialist under each. Pick anyone to see who they report to, their persona, and their playbook, or to message them.
 
-![The Team page: an org chart with Maya (CEO) at the top and her profile open on the right](docs/images/team.png)
+![The Team page: an org chart with Ananya (CEO) at the top and the profile open on the right](docs/images/team.png)
 
 ### Channels, mentions, and threads
 
@@ -40,7 +40,7 @@ Every company starts with a CEO, four executives, and a specialist under each. P
 
 When an employee wants to change something, such as creating a document, they stop and ask. Nothing happens until you click **Allow**.
 
-![Maya asks for approval to create launch-brief.md, with Decline and Allow buttons](docs/images/approval.png)
+![Ananya asks for approval to create launch-brief.md, with Decline and Allow buttons](docs/images/approval.png)
 
 ### Assistant chat, documents, skills, and connectors
 
@@ -60,7 +60,7 @@ When an employee wants to change something, such as creating a document, they st
 
 ### AI employees and the org chart
 
-- **A ready-made team**: a new company gets Maya (CEO), Arjun (CTO), Sofia (CMO), Daniel (CFO), and Lena (COO), plus an engineer, designer, marketer, analyst, and ops lead under them.
+- **A ready-made team**: a new company gets Ananya (CEO), Arjun (CTO), Meera (CMO), Vikram (CFO), and Kavya (COO), plus Rohan (engineer), Ishita (designer), Aditya (marketer), Priya (analyst), and Karan (ops lead) under them.
 - **Hire, edit, move, and let go**: change anyone's name, title, department, manager, persona, playbook, model, and allowed tools. Moves that would create a loop are refused. When someone is let go, their reports move up to their manager, and you can bring them back later.
 - **Each employee is their own person**: their system prompt is built from their role, manager, reports, peers, persona, and playbook, and they keep their own long-term memory.
 
