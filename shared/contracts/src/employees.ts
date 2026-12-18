@@ -11,9 +11,33 @@ export const EMPLOYEE_TOOLS = [
   "delete_document",
   "calculator",
   "current_time",
+  "list_tickets",
+  "create_ticket",
+  "update_ticket",
+  "assign_ticket",
+  "comment_on_ticket",
+  "search_docs",
+  "read_doc",
+  "create_doc",
+  "edit_doc",
 ] as const;
 export const employeeToolSchema = z.enum(EMPLOYEE_TOOLS);
 export type EmployeeTool = z.infer<typeof employeeToolSchema>;
+
+/** What a new hire may do unless you choose otherwise: read, and work tickets. */
+export const DEFAULT_EMPLOYEE_TOOLS: EmployeeTool[] = [
+  "search_documents",
+  "list_documents",
+  "calculator",
+  "current_time",
+  "list_tickets",
+  "create_ticket",
+  "update_ticket",
+  "assign_ticket",
+  "comment_on_ticket",
+  "search_docs",
+  "read_doc",
+];
 
 export const AVATAR_COLORS = [
   "green",
@@ -90,7 +114,7 @@ export const createEmployeeRequestSchema = z.object({
   tools: z
     .array(employeeToolSchema)
     .max(EMPLOYEE_TOOLS.length)
-    .default(["search_documents", "list_documents", "calculator", "current_time"]),
+    .default(DEFAULT_EMPLOYEE_TOOLS),
   avatarColor: avatarColorSchema.default("green"),
 });
 

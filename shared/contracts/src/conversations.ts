@@ -144,8 +144,9 @@ export const conversationMessageParamsSchema = conversationParamsSchema.extend({
 
 /**
  * Live updates for a company, sent over one server-sent event stream:
- * a message created or changed, the text an employee is writing, or a
- * conversation created, changed, or deleted (refetch the list).
+ * a message created or changed, the text an employee is writing, a
+ * conversation created, changed, or deleted (refetch the list), or a ticket
+ * or doc created, changed, or deleted (refetch it).
  */
 export const workspaceEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("ready") }),
@@ -157,6 +158,8 @@ export const workspaceEventSchema = z.discriminatedUnion("type", [
     text: z.string(),
   }),
   z.object({ type: z.literal("conversation"), conversationId: z.uuid() }),
+  z.object({ type: z.literal("ticket"), ticketId: z.uuid() }),
+  z.object({ type: z.literal("doc"), docId: z.uuid() }),
 ]);
 
 export type ConversationKind = z.infer<typeof conversationKindSchema>;
