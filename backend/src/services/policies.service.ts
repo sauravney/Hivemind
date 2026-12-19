@@ -30,6 +30,15 @@ export const GOVERNABLE_TOOLS: { name: string; title: string; asksByDefault: boo
   { name: "search_past_chats", title: "Search past chats", asksByDefault: false },
   { name: "calculator", title: "Calculate", asksByDefault: false },
   { name: "current_time", title: "Check the time", asksByDefault: false },
+  { name: "list_tickets", title: "List tickets", asksByDefault: false },
+  { name: "create_ticket", title: "Create a ticket", asksByDefault: false },
+  { name: "update_ticket", title: "Update a ticket", asksByDefault: false },
+  { name: "assign_ticket", title: "Assign a ticket", asksByDefault: false },
+  { name: "comment_on_ticket", title: "Comment on a ticket", asksByDefault: false },
+  { name: "search_docs", title: "Search docs", asksByDefault: false },
+  { name: "read_doc", title: "Read a doc", asksByDefault: false },
+  { name: "create_doc", title: "Create a doc", asksByDefault: true },
+  { name: "edit_doc", title: "Edit a doc", asksByDefault: true },
 ];
 
 export interface EffectivePolicies {

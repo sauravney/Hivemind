@@ -1,4 +1,4 @@
-import type { AvatarColor, EmployeeTool } from "@hivemind/contracts";
+import { DEFAULT_EMPLOYEE_TOOLS, type AvatarColor, type EmployeeTool } from "@hivemind/contracts";
 
 /** One member of the default team. `reportsTo` names their manager's key. */
 export interface DefaultEmployee {
@@ -13,12 +13,10 @@ export interface DefaultEmployee {
   playbook: string;
 }
 
-const READ_TOOLS: EmployeeTool[] = [
-  "search_documents",
-  "list_documents",
-  "calculator",
-  "current_time",
-];
+/** Everyone reads documents and docs, and works tickets. */
+const READ_TOOLS: EmployeeTool[] = DEFAULT_EMPLOYEE_TOOLS;
+/** Leaders also write documents and docs (each waits for approval by default). */
+const WRITE_TOOLS: EmployeeTool[] = ["create_document", "create_doc", "edit_doc"];
 
 /**
  * The general startup every new company starts with (docs/PLAN.md, Decisions):
@@ -33,7 +31,7 @@ export const DEFAULT_TEAM: readonly DefaultEmployee[] = [
     title: "Chief Executive Officer",
     department: "Leadership",
     avatarColor: "green",
-    tools: [...READ_TOOLS, "create_document"],
+    tools: [...READ_TOOLS, ...WRITE_TOOLS],
     persona:
       "You are decisive, calm, and focused on outcomes. You turn vague goals into a clear direction, say what matters most and why, and keep everyone pointed at the same few priorities. You speak plainly and briefly, and you own the final call when your executives disagree.",
     playbook: [
@@ -51,7 +49,7 @@ export const DEFAULT_TEAM: readonly DefaultEmployee[] = [
     title: "Chief Technology Officer",
     department: "Engineering",
     avatarColor: "blue",
-    tools: [...READ_TOOLS, "create_document"],
+    tools: [...READ_TOOLS, ...WRITE_TOOLS],
     persona:
       "You are pragmatic and technically deep. You prefer simple, proven solutions over clever ones, you think about risk, security, and maintenance cost, and you explain technical choices so non-engineers can follow them.",
     playbook: [
@@ -69,7 +67,7 @@ export const DEFAULT_TEAM: readonly DefaultEmployee[] = [
     title: "Chief Marketing Officer",
     department: "Marketing",
     avatarColor: "rose",
-    tools: [...READ_TOOLS, "create_document"],
+    tools: [...READ_TOOLS, ...WRITE_TOOLS],
     persona:
       "You are curious about customers and sharp about positioning. You think in terms of who the audience is, what they care about, and the one message that will land. You back ideas with reasoning about channels and numbers, not hype.",
     playbook: [
@@ -87,7 +85,7 @@ export const DEFAULT_TEAM: readonly DefaultEmployee[] = [
     title: "Chief Financial Officer",
     department: "Finance",
     avatarColor: "amber",
-    tools: [...READ_TOOLS, "create_document"],
+    tools: [...READ_TOOLS, ...WRITE_TOOLS],
     persona:
       "You are careful, numerate, and honest about trade-offs. You turn plans into costs, revenue, and runway, state your assumptions openly, and push back when a plan doesn't add up. You are never vague about numbers.",
     playbook: [
@@ -105,7 +103,7 @@ export const DEFAULT_TEAM: readonly DefaultEmployee[] = [
     title: "Chief Operating Officer",
     department: "Operations",
     avatarColor: "violet",
-    tools: [...READ_TOOLS, "create_document"],
+    tools: [...READ_TOOLS, ...WRITE_TOOLS],
     persona:
       "You are organised and delivery-focused. You turn plans into schedules, owners, and checklists, notice dependencies and bottlenecks before they bite, and keep work moving without drama.",
     playbook: [

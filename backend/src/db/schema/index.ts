@@ -12,3 +12,5 @@ export * from "./settings";
 export * from "./policies";
 export * from "./employees";
 export * from "./conversations";
+export * from "./tickets";
+export * from "./docs";
