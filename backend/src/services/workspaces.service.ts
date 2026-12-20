@@ -1,5 +1,12 @@
 import type { Workspace } from "@hivemind/contracts";
-import { documents, withUserContext, workspaceMembers, workspaces, type Database } from "../db";
+import {
+  docs,
+  documents,
+  withUserContext,
+  workspaceMembers,
+  workspaces,
+  type Database,
+} from "../db";
 import type { Logger } from "../lib/logger";
 import { eq } from "drizzle-orm";
 import { noAudit, type AuditRecorder } from "../utils/audit";
@@ -118,6 +125,11 @@ export function createWorkspacesService({
           .select({ id: documents.id })
           .from(documents)
           .where(eq(documents.workspaceId, workspaceId));
+        // Docs are indexed under their own IDs, so their search entries go too.
+        const docRows = await tx
+          .select({ id: docs.id })
+          .from(docs)
+          .where(eq(docs.workspaceId, workspaceId));
         const memberRows = await tx
           .select({ userId: workspaceMembers.userId })
           .from(workspaceMembers)
@@ -125,7 +137,7 @@ export function createWorkspacesService({
         return {
           name: workspace.name,
           workspaceId,
-          documentIds: documentRows.map((row) => row.id),
+          documentIds: [...documentRows, ...docRows].map((row) => row.id),
           memberIds: memberRows.map((row) => row.userId),
         };
       });
