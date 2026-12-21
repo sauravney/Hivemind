@@ -52,6 +52,10 @@ import { createMemoryEventBus, type EventBus } from "./lib/events";
 import { createEmployeesService } from "./services/employees.service";
 import { createDocumentsService } from "./services/documents.service";
 import { createHealthRouter } from "./routes/health.routes";
+import { createTicketsRouter } from "./routes/tickets.routes";
+import { createDocsRouter } from "./routes/docs.routes";
+import { createTicketsService } from "./services/tickets.service";
+import { createDocsService } from "./services/docs.service";
 import { createUsageController } from "./controllers/usage.controller";
 import { createUsageRouter } from "./routes/usage.routes";
 import { createUsageService } from "./services/usage.service";
@@ -233,10 +237,16 @@ export function createApp({
     audit,
   });
   const policiesService = createPoliciesService({ db, audit });
+  const ticketsService = createTicketsService({ db, events });
+  const docsService = createDocsService({ db, ai, index: vectorIndex, events, logger });
+  // Tests wait on this for docs to finish indexing.
+  app.locals.docs = docsService;
   const replyEngine = createReplyEngine({
     db,
     ai,
     documents: documentsService,
+    tickets: ticketsService,
+    docs: docsService,
     policies: policiesService,
     memory: memoryStore,
     events,
@@ -361,6 +371,14 @@ export function createApp({
   app.use(
     "/workspaces/:workspaceId/conversations",
     createConversationsRouter({ service: conversationsService, authenticate }),
+  );
+  app.use(
+    "/workspaces/:workspaceId/tickets",
+    createTicketsRouter({ service: ticketsService, authenticate }),
+  );
+  app.use(
+    "/workspaces/:workspaceId/docs",
+    createDocsRouter({ service: docsService, authenticate }),
   );
   app.use(
     "/workspaces/:workspaceId/events",
