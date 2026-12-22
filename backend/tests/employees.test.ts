@@ -1,6 +1,6 @@
 import { startMockGateway, type MockGateway } from "../src/lib/ai/testing";
 import { createMemoryStore } from "../src/lib/memory";
-import type { Employee } from "@hivemind/contracts";
+import { DEFAULT_EMPLOYEE_TOOLS, type Employee } from "@hivemind/contracts";
 import { employees, workspaceMembers } from "../src/db";
 import { eq } from "drizzle-orm";
 import type { Express } from "express";
@@ -84,7 +84,7 @@ describe("employees", () => {
       name: "Rosa",
       managerId: coo.id,
       active: true,
-      tools: ["search_documents", "list_documents", "calculator", "current_time"],
+      tools: DEFAULT_EMPLOYEE_TOOLS,
     });
 
     const edited = await patch(user, base, hired.body.id, {
