@@ -38,6 +38,9 @@ import type { DocumentsService } from "./documents.service";
 import { buildEmployeePrompt } from "./employees.profile";
 import { applyToolPolicies, type PoliciesService } from "./policies.service";
 import { workspaceTools } from "./chat.tools";
+import type { DocsService } from "./docs.service";
+import type { TicketsService } from "./tickets.service";
+import { workTools } from "./work.tools";
 
 /** How much of the conversation an employee reads before replying. */
 const CONTEXT_MESSAGES = 30;
@@ -48,6 +51,8 @@ export interface ReplyEngineDependencies {
   db: Database;
   ai: Ai;
   documents: DocumentsService;
+  tickets: TicketsService;
+  docs: DocsService;
   policies: PoliciesService;
   memory: MemoryStore;
   events: EventBus;
@@ -192,7 +197,7 @@ export function createReplyEngine(deps: ReplyEngineDependencies): ReplyEngine & 
   }
 
   /** Tools the employee may use, after the company's tool policies. */
-  async function toolsFor(actor: Actor, employee: EmployeeRow) {
+  async function toolsFor(actor: Actor, employee: EmployeeRow, conversationId: string) {
     const policies = await deps.policies
       .forWorkspace(actor)
       .catch(() => ({ toolPolicies: {} }) as const);
@@ -205,7 +210,16 @@ export function createReplyEngine(deps: ReplyEngineDependencies): ReplyEngine & 
           userId: actor.userId,
           ...(actor.requestId ? { requestId: actor.requestId } : {}),
           sources: [],
-        }).filter((tool) => allowed.has(tool.name)),
+        })
+          .concat(
+            workTools({
+              tickets: deps.tickets,
+              docs: deps.docs,
+              actor: { ...actor, employeeId: employee.id },
+              conversationId,
+            }),
+          )
+          .filter((tool) => allowed.has(tool.name)),
         policies,
       ),
     );
@@ -233,7 +247,7 @@ export function createReplyEngine(deps: ReplyEngineDependencies): ReplyEngine & 
     const canUseTools = model.capabilities.includes("tools");
     const options: AgentOptions = {
       model: deps.ai.chatModel(context, model.id, { sessionId: conversationId }),
-      tools: canUseTools ? await toolsFor(actor, employee) : createToolRegistry([]),
+      tools: canUseTools ? await toolsFor(actor, employee, conversationId) : createToolRegistry([]),
       context,
       signal: controller.signal,
       logger: deps.logger,
