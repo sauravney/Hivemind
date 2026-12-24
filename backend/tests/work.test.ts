@@ -182,7 +182,11 @@ describe("docs", () => {
       .set(as(member))
       .send({ content: "# Launch\n\nShip in April.", baseVersion: 1 });
     expect(edited.status).toBe(200);
-    expect(edited.body).toMatchObject({ version: 2, updatedBy: { type: "user" }, canDelete: false });
+    expect(edited.body).toMatchObject({
+      version: 2,
+      updatedBy: { type: "user" },
+      canDelete: false,
+    });
 
     const stale = await request(app)
       .patch(`${docs}/${doc.id}`)
@@ -238,18 +242,21 @@ describe("employees working tickets and docs", () => {
   it("creates and assigns tickets without asking, as themselves", async () => {
     const { user, tickets, conversations, team } = await setup();
     const dm = await dmWithCeo(user, conversations);
-    const calls = JSON.stringify([
-      {
-        name: "create_ticket",
-        args: { title: "Hire a designer", priority: "high", owner: "me" },
-      },
+    // Tool calls in one step run in parallel, so the ticket is made first.
+    const create = JSON.stringify([
+      { name: "create_ticket", args: { title: "Hire a designer", priority: "high", owner: "me" } },
+    ]);
+    const created = await say(user, conversations, dm.id, `Track this MOCK_TOOLS ${create}`);
+    expect(created.status).toBe("complete");
+    expect(created.toolCalls.map((c) => [c.name, c.status])).toEqual([
+      ["create_ticket", "completed"],
+    ]);
+    const follow = JSON.stringify([
       { name: "assign_ticket", args: { number: 1, owner: "Meera" } },
       { name: "comment_on_ticket", args: { number: 1, comment: "Meera owns hiring." } },
     ]);
-    const reply = await say(user, conversations, dm.id, `Track this MOCK_TOOLS ${calls}`);
-    expect(reply.status).toBe("complete");
-    expect(reply.toolCalls.map((c) => [c.name, c.status])).toEqual([
-      ["create_ticket", "completed"],
+    const followed = await say(user, conversations, dm.id, `Hand it over MOCK_TOOLS ${follow}`);
+    expect(followed.toolCalls.map((c) => [c.name, c.status])).toEqual([
       ["assign_ticket", "completed"],
       ["comment_on_ticket", "completed"],
     ]);

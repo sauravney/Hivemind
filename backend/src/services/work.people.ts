@@ -45,25 +45,39 @@ export interface People {
   byName(name: string): Person | undefined;
 }
 
+/**
+ * Runs queries one after another and returns their results in order. A
+ * transaction has a single connection, which can't run queries at once.
+ */
+export async function inOrder<T extends readonly unknown[]>(
+  ...work: { [K in keyof T]: () => Promise<T[K]> }
+): Promise<T> {
+  const results: unknown[] = [];
+  for (const run of work) results.push(await run());
+  return results as unknown as T;
+}
+
 export async function loadPeople(tx: Transaction, workspaceId: string): Promise<People> {
-  const [team, members] = await Promise.all([
-    tx
-      .select({
-        id: employees.id,
-        name: employees.name,
-        title: employees.title,
-        avatarColor: employees.avatarColor,
-        active: employees.active,
-      })
-      .from(employees)
-      .where(eq(employees.workspaceId, workspaceId))
-      .orderBy(asc(employees.createdAt)),
-    tx
-      .select({ id: users.id, name: users.name })
-      .from(workspaceMembers)
-      .innerJoin(users, eq(users.id, workspaceMembers.userId))
-      .where(eq(workspaceMembers.workspaceId, workspaceId)),
-  ]);
+  const [team, members] = await inOrder(
+    () =>
+      tx
+        .select({
+          id: employees.id,
+          name: employees.name,
+          title: employees.title,
+          avatarColor: employees.avatarColor,
+          active: employees.active,
+        })
+        .from(employees)
+        .where(eq(employees.workspaceId, workspaceId))
+        .orderBy(asc(employees.createdAt)),
+    () =>
+      tx
+        .select({ id: users.id, name: users.name })
+        .from(workspaceMembers)
+        .innerJoin(users, eq(users.id, workspaceMembers.userId))
+        .where(eq(workspaceMembers.workspaceId, workspaceId)),
+  );
   const list: Person[] = [
     ...team.map((employee) => ({
       type: "employee" as const,

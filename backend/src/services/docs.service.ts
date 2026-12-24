@@ -100,10 +100,8 @@ export function createDocsService({
   }
 
   async function toDoc(tx: Transaction, actor: WorkActor, row: DocRow): Promise<Doc> {
-    const [workspace, people] = await Promise.all([
-      membership(tx, actor),
-      loadPeople(tx, actor.workspaceId),
-    ]);
+    const workspace = await membership(tx, actor);
+    const people = await loadPeople(tx, actor.workspaceId);
     return {
       ...toSummary(row, people),
       content: row.content,
@@ -291,7 +289,10 @@ export function createDocsService({
           .where(and(eq(docs.id, row.id), eq(docs.version, row.version)))
           .returning();
         if (!updated) {
-          throw errors.conflict("doc_changed", "Someone saved this doc at the same time. Try again.");
+          throw errors.conflict(
+            "doc_changed",
+            "Someone saved this doc at the same time. Try again.",
+          );
         }
         await tx.insert(docVersions).values({
           docId: row.id,
@@ -338,21 +339,19 @@ export function createDocsService({
       return withUserContext(db, actor.userId, async (tx) => {
         await membership(tx, actor);
         await found(tx, actor, docId);
-        const [rows, people] = await Promise.all([
-          tx
-            .select({
-              version: docVersions.version,
-              title: docVersions.title,
-              authorUserId: docVersions.authorUserId,
-              authorEmployeeId: docVersions.authorEmployeeId,
-              characterCount: sql<number>`char_length(${docVersions.content})`,
-              createdAt: docVersions.createdAt,
-            })
-            .from(docVersions)
-            .where(eq(docVersions.docId, docId))
-            .orderBy(desc(docVersions.version)),
-          loadPeople(tx, actor.workspaceId),
-        ]);
+        const rows = await tx
+          .select({
+            version: docVersions.version,
+            title: docVersions.title,
+            authorUserId: docVersions.authorUserId,
+            authorEmployeeId: docVersions.authorEmployeeId,
+            characterCount: sql<number>`char_length(${docVersions.content})`,
+            createdAt: docVersions.createdAt,
+          })
+          .from(docVersions)
+          .where(eq(docVersions.docId, docId))
+          .orderBy(desc(docVersions.version));
+        const people = await loadPeople(tx, actor.workspaceId);
         return rows.map((row) => ({
           version: row.version,
           title: row.title,
@@ -398,7 +397,11 @@ export function createDocsService({
       });
       if (!ids.length) return [];
       if (!ai.isConfigured) {
-        throw new AppError(503, "ai_not_configured", "AI features are not configured on this server");
+        throw new AppError(
+          503,
+          "ai_not_configured",
+          "AI features are not configured on this server",
+        );
       }
       const embeddings = ai.embeddings({
         userId: actor.userId,

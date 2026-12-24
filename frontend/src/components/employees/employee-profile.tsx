@@ -12,6 +12,15 @@ const TOOL_NAMES: Record<string, string> = {
   delete_document: "Delete documents",
   calculator: "Calculator",
   current_time: "Date and time",
+  list_tickets: "List tickets",
+  create_ticket: "Create tickets",
+  update_ticket: "Update tickets",
+  assign_ticket: "Assign tickets",
+  comment_on_ticket: "Comment on tickets",
+  search_docs: "Search docs",
+  read_doc: "Read docs",
+  create_doc: "Create docs",
+  edit_doc: "Edit docs",
 };
 
 /** One employee's details, with the actions owners and admins can take. */

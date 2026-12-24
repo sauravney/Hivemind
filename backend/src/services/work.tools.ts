@@ -137,7 +137,11 @@ export function workTools({
       const list = await tickets.list(actor, {
         ...(status ? { status } : {}),
         ...(query ? { q: query } : {}),
-        ...(ownerRef === null ? { ownerId: "unassigned" } : ownerRef ? { ownerId: ownerRef.id } : {}),
+        ...(ownerRef === null
+          ? { ownerId: "unassigned" }
+          : ownerRef
+            ? { ownerId: ownerRef.id }
+            : {}),
       });
       if (!list.length) return { content: "No tickets match.", summary: "No tickets" };
       const shown = list.slice(0, limit);
