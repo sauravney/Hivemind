@@ -86,7 +86,10 @@ export function createTicketsService({ db, events }: { db: Database; events: Eve
     let current: string | null = parentId;
     for (let depth = 0; current && depth < MAX_DEPTH; depth += 1) {
       if (current === ticketId) {
-        throw errors.badRequest("parent_cycle", "A ticket can't sit under itself or its sub-tickets");
+        throw errors.badRequest(
+          "parent_cycle",
+          "A ticket can't sit under itself or its sub-tickets",
+        );
       }
       const [row]: { parentId: string | null }[] = await tx
         .select({ parentId: tickets.parentId })
@@ -119,18 +122,16 @@ export function createTicketsService({ db, events }: { db: Database; events: Eve
 
   async function counts(tx: Transaction, ids: string[]) {
     if (!ids.length) return { comments: new Map<string, number>(), children: new Map() };
-    const [commentRows, childRows] = await Promise.all([
-      tx
-        .select({ id: ticketComments.ticketId, count: sql<number>`count(*)::int` })
-        .from(ticketComments)
-        .where(inArray(ticketComments.ticketId, ids))
-        .groupBy(ticketComments.ticketId),
-      tx
-        .select({ id: tickets.parentId, count: sql<number>`count(*)::int` })
-        .from(tickets)
-        .where(inArray(tickets.parentId, ids))
-        .groupBy(tickets.parentId),
-    ]);
+    const commentRows = await tx
+      .select({ id: ticketComments.ticketId, count: sql<number>`count(*)::int` })
+      .from(ticketComments)
+      .where(inArray(ticketComments.ticketId, ids))
+      .groupBy(ticketComments.ticketId);
+    const childRows = await tx
+      .select({ id: tickets.parentId, count: sql<number>`count(*)::int` })
+      .from(tickets)
+      .where(inArray(tickets.parentId, ids))
+      .groupBy(tickets.parentId);
     return {
       comments: new Map(commentRows.map((row) => [row.id, Number(row.count)])),
       children: new Map(childRows.map((row) => [row.id!, Number(row.count)])),
@@ -162,41 +163,32 @@ export function createTicketsService({ db, events }: { db: Database; events: Eve
 
   async function detail(tx: Transaction, actor: WorkActor, row: TicketRow): Promise<Ticket> {
     const workspace = await membership(tx, actor);
-    const [people, comments, history, children, parent, tally] = await Promise.all([
-      loadPeople(tx, actor.workspaceId),
-      tx
-        .select()
-        .from(ticketComments)
-        .where(eq(ticketComments.ticketId, row.id))
-        .orderBy(asc(ticketComments.createdAt)),
-      tx
-        .select()
-        .from(ticketEvents)
-        .where(eq(ticketEvents.ticketId, row.id))
-        .orderBy(asc(ticketEvents.createdAt)),
-      tx
-        .select({
-          id: tickets.id,
-          number: tickets.number,
-          title: tickets.title,
-          status: tickets.status,
-        })
-        .from(tickets)
-        .where(eq(tickets.parentId, row.id))
-        .orderBy(asc(tickets.number)),
-      row.parentId
-        ? tx
-            .select({
-              id: tickets.id,
-              number: tickets.number,
-              title: tickets.title,
-              status: tickets.status,
-            })
-            .from(tickets)
-            .where(eq(tickets.id, row.parentId))
-        : Promise.resolve([]),
-      counts(tx, [row.id]),
-    ]);
+    const people = await loadPeople(tx, actor.workspaceId);
+    const comments = await tx
+      .select()
+      .from(ticketComments)
+      .where(eq(ticketComments.ticketId, row.id))
+      .orderBy(asc(ticketComments.createdAt));
+    const history = await tx
+      .select()
+      .from(ticketEvents)
+      .where(eq(ticketEvents.ticketId, row.id))
+      .orderBy(asc(ticketEvents.createdAt));
+    const refColumns = {
+      id: tickets.id,
+      number: tickets.number,
+      title: tickets.title,
+      status: tickets.status,
+    };
+    const children = await tx
+      .select(refColumns)
+      .from(tickets)
+      .where(eq(tickets.parentId, row.id))
+      .orderBy(asc(tickets.number));
+    const parent = row.parentId
+      ? await tx.select(refColumns).from(tickets).where(eq(tickets.id, row.parentId))
+      : [];
+    const tally = await counts(tx, [row.id]);
     return {
       ...toSummary(row, people, tally),
       description: row.description,
@@ -260,13 +252,11 @@ export function createTicketsService({ db, events }: { db: Database; events: Eve
           .where(and(...conditions))
           .orderBy(desc(tickets.updatedAt))
           .limit(LIST_LIMIT);
-        const [people, tally] = await Promise.all([
-          loadPeople(tx, actor.workspaceId),
-          counts(
-            tx,
-            rows.map((row) => row.id),
-          ),
-        ]);
+        const people = await loadPeople(tx, actor.workspaceId);
+        const tally = await counts(
+          tx,
+          rows.map((row) => row.id),
+        );
         return rows.map((row) => toSummary(row, people, tally));
       });
     },
@@ -469,7 +459,9 @@ export function createTicketsService({ db, events }: { db: Database; events: Eve
           workspace.role === "admin" ||
           row.reporterUserId === actor.userId;
         if (!allowed) {
-          throw errors.forbidden("Only whoever reported the ticket, owners, and admins can delete it");
+          throw errors.forbidden(
+            "Only whoever reported the ticket, owners, and admins can delete it",
+          );
         }
         await tx.delete(tickets).where(eq(tickets.id, row.id));
         return row.parentId;

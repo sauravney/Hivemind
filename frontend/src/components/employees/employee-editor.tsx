@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useHireEmployee, useUpdateEmployee } from "@/lib/api-client/react";
 import {
   AVATAR_COLORS,
+  DEFAULT_EMPLOYEE_TOOLS,
   EMPLOYEE_TOOLS,
   createEmployeeRequestSchema,
   type Employee,
@@ -29,6 +30,15 @@ const TOOL_LABELS: Record<EmployeeTool, string> = {
   delete_document: "Delete documents (asks first)",
   calculator: "Calculator",
   current_time: "Current date and time",
+  list_tickets: "List tickets",
+  create_ticket: "Create tickets",
+  update_ticket: "Update tickets",
+  assign_ticket: "Assign tickets",
+  comment_on_ticket: "Comment on tickets",
+  search_docs: "Search docs",
+  read_doc: "Read docs",
+  create_doc: "Create docs (asks first)",
+  edit_doc: "Edit docs (asks first)",
 };
 
 /** Everyone below `employeeId`, who can't become their manager. */
@@ -103,7 +113,7 @@ export function EmployeeEditor({
           persona: "",
           playbook: "",
           modelId: null,
-          tools: ["search_documents", "list_documents", "calculator", "current_time"],
+          tools: DEFAULT_EMPLOYEE_TOOLS,
           avatarColor: "green",
         },
   });

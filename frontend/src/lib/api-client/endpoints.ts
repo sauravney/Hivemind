@@ -101,6 +101,23 @@ import {
   type UpdateWorkspacePolicies,
   type WorkspacePolicies,
   workspacePoliciesSchema,
+  docListResponseSchema,
+  docSchema,
+  docVersionListResponseSchema,
+  docVersionSchema,
+  ticketListResponseSchema,
+  ticketSchema,
+  type CreateDocRequest,
+  type CreateTicketRequest,
+  type Doc,
+  type DocSummary,
+  type DocVersion,
+  type DocVersionSummary,
+  type Ticket,
+  type TicketListQuery,
+  type TicketSummary,
+  type UpdateDocRequest,
+  type UpdateTicketRequest,
 } from "@hivemind/contracts";
 import type { z } from "zod";
 import type { ApiClient } from "./client";
@@ -535,6 +552,61 @@ export function createApi(client: ApiClient) {
               { callId, approved },
             )
           ).data,
+        ),
+    },
+    tickets: {
+      list: async (workspaceId: string, query: TicketListQuery = {}): Promise<TicketSummary[]> =>
+        parse(
+          ticketListResponseSchema,
+          (await http.get(`/workspaces/${workspaceId}/tickets`, { params: query })).data,
+        ).tickets,
+      get: async (workspaceId: string, ticketId: string): Promise<Ticket> =>
+        parse(ticketSchema, (await http.get(`/workspaces/${workspaceId}/tickets/${ticketId}`)).data),
+      create: async (workspaceId: string, input: CreateTicketRequest): Promise<Ticket> =>
+        parse(ticketSchema, (await http.post(`/workspaces/${workspaceId}/tickets`, input)).data),
+      update: async (
+        workspaceId: string,
+        ticketId: string,
+        input: UpdateTicketRequest,
+      ): Promise<Ticket> =>
+        parse(
+          ticketSchema,
+          (await http.patch(`/workspaces/${workspaceId}/tickets/${ticketId}`, input)).data,
+        ),
+      remove: async (workspaceId: string, ticketId: string): Promise<void> => {
+        await http.delete(`/workspaces/${workspaceId}/tickets/${ticketId}`);
+      },
+      comment: async (workspaceId: string, ticketId: string, body: string): Promise<Ticket> =>
+        parse(
+          ticketSchema,
+          (await http.post(`/workspaces/${workspaceId}/tickets/${ticketId}/comments`, { body }))
+            .data,
+        ),
+    },
+    docs: {
+      list: async (workspaceId: string, q?: string): Promise<DocSummary[]> =>
+        parse(
+          docListResponseSchema,
+          (await http.get(`/workspaces/${workspaceId}/docs`, { params: q ? { q } : {} })).data,
+        ).docs,
+      get: async (workspaceId: string, docId: string): Promise<Doc> =>
+        parse(docSchema, (await http.get(`/workspaces/${workspaceId}/docs/${docId}`)).data),
+      create: async (workspaceId: string, input: CreateDocRequest): Promise<Doc> =>
+        parse(docSchema, (await http.post(`/workspaces/${workspaceId}/docs`, input)).data),
+      update: async (workspaceId: string, docId: string, input: UpdateDocRequest): Promise<Doc> =>
+        parse(docSchema, (await http.patch(`/workspaces/${workspaceId}/docs/${docId}`, input)).data),
+      remove: async (workspaceId: string, docId: string): Promise<void> => {
+        await http.delete(`/workspaces/${workspaceId}/docs/${docId}`);
+      },
+      versions: async (workspaceId: string, docId: string): Promise<DocVersionSummary[]> =>
+        parse(
+          docVersionListResponseSchema,
+          (await http.get(`/workspaces/${workspaceId}/docs/${docId}/versions`)).data,
+        ).versions,
+      version: async (workspaceId: string, docId: string, version: number): Promise<DocVersion> =>
+        parse(
+          docVersionSchema,
+          (await http.get(`/workspaces/${workspaceId}/docs/${docId}/versions/${version}`)).data,
         ),
     },
     employees: {

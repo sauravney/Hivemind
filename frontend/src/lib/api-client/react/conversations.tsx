@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { useEffect, useRef } from "react";
 import type { ApiClientError } from "../errors";
 import { queryKeys, useApi } from "./index";
+import { applyWorkEvent } from "./work";
 
 export const conversationKeys = {
   list: (workspaceId: string) => ["workspaces", workspaceId, "conversations"] as const,
@@ -202,6 +203,10 @@ function applyEvent(
 ) {
   if (event.type === "conversation") {
     void queryClient.invalidateQueries({ queryKey: conversationKeys.list(workspaceId) });
+    return;
+  }
+  if (event.type === "ticket" || event.type === "doc") {
+    applyWorkEvent(queryClient, workspaceId, event, later);
     return;
   }
   if (event.type === "token") {
