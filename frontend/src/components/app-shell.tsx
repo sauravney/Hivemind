@@ -4,6 +4,7 @@ import { Button, cn, Sheet, Tooltip, TooltipProvider } from "@/components/ui";
 import {
   FileText,
   Network,
+  NotebookText,
   PanelLeft,
   PanelLeftClose,
   PanelLeftOpen,
@@ -11,6 +12,7 @@ import {
   Plus,
   Settings,
   Sparkles,
+  SquareKanban,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -28,6 +30,8 @@ import { WorkspaceSwitcher } from "./workspace-switcher";
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/team", label: "Team", icon: Network },
+  { href: "/tickets", label: "Tickets", icon: SquareKanban },
+  { href: "/docs", label: "Docs", icon: NotebookText },
   { href: "/documents", label: "Documents", icon: FileText },
   { href: "/skills", label: "Skills", icon: Sparkles },
   { href: "/connectors", label: "Connectors", icon: Plug },

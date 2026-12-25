@@ -44,9 +44,7 @@ const title = z
   .trim()
   .min(1, "Give the doc a title")
   .max(200, "Keep the title under 200 characters");
-const content = z
-  .string()
-  .max(MAX_DOC_CHARACTERS, "Keep the doc under 200,000 characters");
+const content = z.string().max(MAX_DOC_CHARACTERS, "Keep the doc under 200,000 characters");
 
 export const createDocRequestSchema = z.object({
   title,

@@ -561,7 +561,10 @@ export function createApi(client: ApiClient) {
           (await http.get(`/workspaces/${workspaceId}/tickets`, { params: query })).data,
         ).tickets,
       get: async (workspaceId: string, ticketId: string): Promise<Ticket> =>
-        parse(ticketSchema, (await http.get(`/workspaces/${workspaceId}/tickets/${ticketId}`)).data),
+        parse(
+          ticketSchema,
+          (await http.get(`/workspaces/${workspaceId}/tickets/${ticketId}`)).data,
+        ),
       create: async (workspaceId: string, input: CreateTicketRequest): Promise<Ticket> =>
         parse(ticketSchema, (await http.post(`/workspaces/${workspaceId}/tickets`, input)).data),
       update: async (
@@ -594,7 +597,10 @@ export function createApi(client: ApiClient) {
       create: async (workspaceId: string, input: CreateDocRequest): Promise<Doc> =>
         parse(docSchema, (await http.post(`/workspaces/${workspaceId}/docs`, input)).data),
       update: async (workspaceId: string, docId: string, input: UpdateDocRequest): Promise<Doc> =>
-        parse(docSchema, (await http.patch(`/workspaces/${workspaceId}/docs/${docId}`, input)).data),
+        parse(
+          docSchema,
+          (await http.patch(`/workspaces/${workspaceId}/docs/${docId}`, input)).data,
+        ),
       remove: async (workspaceId: string, docId: string): Promise<void> => {
         await http.delete(`/workspaces/${workspaceId}/docs/${docId}`);
       },

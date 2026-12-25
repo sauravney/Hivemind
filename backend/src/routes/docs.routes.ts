@@ -1,4 +1,8 @@
-import { docParamsSchema, docVersionParamsSchema, workspaceParamsSchema } from "@hivemind/contracts";
+import {
+  docParamsSchema,
+  docVersionParamsSchema,
+  workspaceParamsSchema,
+} from "@hivemind/contracts";
 import { Router, type Request, type RequestHandler } from "express";
 import { getAuth } from "../middlewares/require-auth";
 import type { DocsService } from "../services/docs.service";

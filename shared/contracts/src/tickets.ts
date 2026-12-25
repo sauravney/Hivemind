@@ -102,10 +102,7 @@ const title = z
   .trim()
   .min(1, "Give the ticket a title")
   .max(200, "Keep the title under 200 characters");
-const description = z
-  .string()
-  .trim()
-  .max(20_000, "Keep the description under 20,000 characters");
+const description = z.string().trim().max(20_000, "Keep the description under 20,000 characters");
 const dueDate = z.iso.date("Use a date like 2026-12-31");
 
 export const createTicketRequestSchema = z.object({

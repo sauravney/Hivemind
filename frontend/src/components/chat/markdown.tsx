@@ -5,6 +5,8 @@ import type { MessageSource } from "@hivemind/contracts";
 import { memo, useMemo, useState, type ComponentProps } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import Link from "next/link";
+import { isInternalLink, linkTickets } from "@/components/work/work-links";
 import { CitationChip, linkCitations } from "./citations";
 
 export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
@@ -57,6 +59,17 @@ function MarkdownLink({
   node: _node,
   ...props
 }: ComponentProps<"a"> & { node?: unknown }) {
+  // Tickets and docs open in the app, like Slack's links to its own messages.
+  if (isInternalLink(href)) {
+    return (
+      <Link
+        href={href}
+        className="text-accent bg-accent/8 rounded px-1 font-medium no-underline hover:underline"
+      >
+        {children}
+      </Link>
+    );
+  }
   return (
     <a
       href={href}
@@ -101,7 +114,8 @@ const NO_SOURCES: MessageSource[] = [];
 
 /**
  * Model output as Markdown. Raw HTML in the text is shown as text, never
- * rendered. [n] markers that match a source become citation chips.
+ * rendered. [n] markers that match a source become citation chips, and
+ * ticket references (#12) and doc links open in the app.
  */
 export const Markdown = memo(function Markdown({
   text,
@@ -124,7 +138,7 @@ export const Markdown = memo(function Markdown({
   return (
     <div className="prose-chat">
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={withCitations}>
-        {linkCitations(text, sources)}
+        {linkCitations(linkTickets(text), sources)}
       </ReactMarkdown>
     </div>
   );
