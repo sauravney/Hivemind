@@ -111,10 +111,7 @@ export const createEmployeeRequestSchema = z.object({
   persona,
   playbook: playbook.default(""),
   modelId: z.string().min(1).max(200).nullable().default(null),
-  tools: z
-    .array(employeeToolSchema)
-    .max(EMPLOYEE_TOOLS.length)
-    .default(DEFAULT_EMPLOYEE_TOOLS),
+  tools: z.array(employeeToolSchema).max(EMPLOYEE_TOOLS.length).default(DEFAULT_EMPLOYEE_TOOLS),
   avatarColor: avatarColorSchema.default("green"),
 });
 

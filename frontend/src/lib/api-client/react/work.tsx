@@ -50,8 +50,14 @@ function storeTicket(queryClient: QueryClient, workspaceId: string, ticket: Tick
   queryClient.setQueryData(workKeys.ticket(workspaceId, ticket.id), ticket);
   queryClient.setQueryData<TicketSummary[]>(workKeys.tickets(workspaceId), (list) => {
     if (!list) return list;
-    const { description: _d, parent: _p, children: _c, comments: _m, events: _e, ...summary } =
-      ticket;
+    const {
+      description: _d,
+      parent: _p,
+      children: _c,
+      comments: _m,
+      events: _e,
+      ...summary
+    } = ticket;
     void [_d, _p, _c, _m, _e];
     const without = list.filter((item) => item.id !== ticket.id);
     return [summary, ...without];
