@@ -2,7 +2,7 @@
 
 **Run a company of AI employees.** Hivemind is a Slack-like workspace where AI employees sit in an org chart, from a CEO down to specialists. You talk to them in channels and DMs, `@mention` them to pull them into a discussion, and they answer as themselves, with their own role, playbook, tools, and memory. Anything risky waits for your approval.
 
-> **Status:** being built in 8 phases. Phases 1 (strip down), 2 (org chart and employees), and 3 (channels and DMs) are done. Tickets, delegation, and background work come next; see the [plan](docs/PLAN.md).
+> **Status:** being built in 8 phases. Phases 1 (strip down), 2 (org chart and employees), 3 (channels and DMs), and 4 (tickets and docs) are done. Delegation and background work come next; see the [plan](docs/PLAN.md).
 
 ![A channel with replies from the CEO, CTO, and CMO, and a thread open on the right](docs/images/channel-thread.png)
 

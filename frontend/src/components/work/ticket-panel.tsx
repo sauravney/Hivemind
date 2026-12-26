@@ -234,7 +234,11 @@ export function TicketPanel({
               {ticket.reporter ? ` · opened by ${ticket.reporter.name}` : ""}
               {` · ${formatTime(ticket.createdAt)}`}
             </p>
-            <TitleField key={ticket.title} ticket={ticket} onSave={(title) => void save({ title })} />
+            <TitleField
+              key={ticket.title}
+              ticket={ticket}
+              onSave={(title) => void save({ title })}
+            />
             {ticket.conversationId ? (
               <Link
                 href={`/c/${ticket.conversationId}`}
