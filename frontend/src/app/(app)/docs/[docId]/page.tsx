@@ -109,7 +109,11 @@ function Editor({
       </div>
       {preview ? (
         <div className="border-line min-h-80 rounded-lg border p-4">
-          {content.trim() ? <Markdown text={content} /> : <p className="text-muted">Nothing yet.</p>}
+          {content.trim() ? (
+            <Markdown text={content} />
+          ) : (
+            <p className="text-muted">Nothing yet.</p>
+          )}
         </div>
       ) : (
         <>
@@ -235,8 +239,13 @@ function DocView() {
   if (!doc) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-8">
-        <p className="text-danger text-sm">This doc couldn&apos;t be loaded. It may have been deleted.</p>
-        <Link href="/docs" className="text-accent mt-3 inline-block text-sm font-medium hover:underline">
+        <p className="text-danger text-sm">
+          This doc couldn&apos;t be loaded. It may have been deleted.
+        </p>
+        <Link
+          href="/docs"
+          className="text-accent mt-3 inline-block text-sm font-medium hover:underline"
+        >
           Back to docs
         </Link>
       </div>
@@ -288,7 +297,9 @@ function DocView() {
                     ) : (
                       <>
                         Version {doc.version}
-                        {doc.updatedBy ? ` · ${doc.version > 1 ? "edited" : "written"} by ${doc.updatedBy.name}` : ""}{" "}
+                        {doc.updatedBy
+                          ? ` · ${doc.version > 1 ? "edited" : "written"} by ${doc.updatedBy.name}`
+                          : ""}{" "}
                         · {formatTime(doc.updatedAt)}
                       </>
                     )}

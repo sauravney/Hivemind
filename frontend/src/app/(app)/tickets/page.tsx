@@ -147,8 +147,8 @@ function TicketsBoardPage() {
           <section className="border-line rounded-2xl border border-dashed p-8 text-center">
             <h2 className="text-lg font-semibold">No tickets yet</h2>
             <p className="text-muted mx-auto mt-2 max-w-md text-sm">
-              Try asking your CEO in a DM to plan something, like “Plan our product launch and
-              open tickets for it.” Their tickets show up here as they create them.
+              Try asking your CEO in a DM to plan something, like “Plan our product launch and open
+              tickets for it.” Their tickets show up here as they create them.
             </p>
           </section>
         ) : (

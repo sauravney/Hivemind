@@ -354,6 +354,18 @@ flowchart TB
 - Endpoints under `/workspaces/:workspaceId/conversations`: `GET|POST /`, `POST /dm`, `GET|PATCH|DELETE /:id`, `POST /:id/employees`, `GET|POST /:id/messages` (`parentId` for a thread, `before` for older pages), `POST /:id/read`, `POST /:id/messages/:messageId/decision`.
 - Web: channels and DMs in the sidebar with unread badges, `/c/[conversationId]` with the timeline, `@` autocomplete, inline approval cards, and a thread panel (an overlay on phones).
 
+## Tickets and docs
+
+- Tables (`backend/src/db/schema/tickets.ts`, `docs.ts`): `tickets` (a number per company, title, description, status `todo | in_progress | review | done`, priority, an owner who is a user or an employee but never both, reporter, parent, due date, the conversation it came from), `ticket_comments`, `ticket_events` (append-only activity log with readable before and after values), `docs` (current Markdown and version number), and `doc_versions` (every save).
+- Row-level security (`0041_ticket_and_doc_policies.sql`): every member reads and works tickets and docs; whoever reported a ticket or created a doc, owners, and admins delete them. `app.ticket_workspace` and `app.doc_workspace` (SECURITY DEFINER) check that comments, events, versions, and parents stay in the same company. The migration also gives existing employees the new tools.
+- Who did it (`work.people.ts`): a `WorkActor` is always the signed-in person, plus `employeeId` when an employee acts for them. Employee writes record the employee as author; tickets still keep the person as `reporter_user_id`, so they can delete them.
+- Ticket numbers are `max + 1` under a per-company advisory lock. Parents are checked for cycles.
+- Docs (`docs.service.ts`): saves with `baseVersion` are refused with `doc_changed` (409) when someone saved in between. Each save is indexed in the background into the shared Qdrant collection under the doc's ID (title as the filename), chained per doc so saves index in order; deleting a doc removes its points, and deleting a workspace purges them with its documents. Indexing runs in the API process for now; Phase 6 moves it to the worker.
+- Employee tools (`work.tools.ts`): `list_tickets`, `create_ticket`, `update_ticket`, `assign_ticket`, `comment_on_ticket`, `search_docs`, `read_doc` run without asking; `create_doc` and `edit_doc` ask first. All are governable in workspace policies. Owners are named (`"me"` is the employee). Tickets an employee creates link to the conversation.
+- Live updates: `ticket` and `doc` events on the workspace event stream; the web app refetches what's on screen.
+- Endpoints: `/workspaces/:workspaceId/tickets` (`GET|POST /` with `status`, `priority`, `ownerId`, `parentId`, `q` filters, `GET|PATCH|DELETE /:id`, `POST /:id/comments`) and `/workspaces/:workspaceId/docs` (`GET|POST /`, `GET|PATCH|DELETE /:id`, `GET /:id/versions`, `GET /:id/versions/:version`).
+- Web: `/tickets` (board with drag between columns or Alt + arrow keys, filters, and a ticket panel opened by `?ticket=12`), `/docs` and `/docs/[docId]` (Markdown editor with preview, version history, and restore). In messages, `#12` links to the ticket and doc links open in the app.
+
 ## Connectors (MCP client)
 
 ```mermaid

@@ -1,6 +1,14 @@
 "use client";
 
-import { Button, cn, Dialog, DialogClose, DialogContent, Spinner, TextField } from "@/components/ui";
+import {
+  Button,
+  cn,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  Spinner,
+  TextField,
+} from "@/components/ui";
 import { NotebookText, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,7 +25,10 @@ function NewDocDialog({ workspaceId, onClose }: { workspaceId: string; onClose: 
   const [title, setTitle] = useState("");
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent title="New doc" description="You'll write it next. Everyone at the company can read and edit it.">
+      <DialogContent
+        title="New doc"
+        description="You'll write it next. Everyone at the company can read and edit it."
+      >
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {
