@@ -71,6 +71,12 @@ export interface MockGateway {
   requests: RecordedRequest[];
   /** Scripted replies, used in order before falling back to the default. */
   enqueue(...replies: MockReply[]): void;
+  /**
+   * Replies for chat requests whose system prompt contains `match` (e.g.
+   * "You are Ananya,"), used in order. Other requests, such as moderation,
+   * are unaffected, so several AI employees can be scripted at once.
+   */
+  script(match: string, ...replies: MockReply[]): void;
   reset(): void;
   close(): Promise<void>;
 }
@@ -507,7 +513,13 @@ function mockVideo(path: string, body: Record<string, unknown>): { status: numbe
 
 export async function startMockGateway({ port = 0 }: { port?: number } = {}): Promise<MockGateway> {
   const queue: MockReply[] = [];
+  const scripts: { match: string; replies: MockReply[] }[] = [];
   const requests: RecordedRequest[] = [];
+  const scripted = (body: Record<string, unknown>): MockReply | undefined => {
+    const messages = (body.messages as ChatMessage[] | undefined) ?? [];
+    const system = textOf(messages.find((message) => message.role === "system")?.content);
+    return scripts.find((item) => item.replies.length && system.includes(item.match))?.replies.shift();
+  };
   let counter = 0;
 
   const server = createServer((req, res) => {
@@ -616,7 +628,7 @@ export async function startMockGateway({ port = 0 }: { port?: number } = {}): Pr
       if (!path.endsWith("/chat/completions"))
         return sendJson(res, 404, { error: { message: "Not found" } });
 
-      const reply = queue.shift() ?? defaultReply(body);
+      const reply = queue.shift() ?? scripted(body) ?? defaultReply(body);
       if (reply.networkError) return req.socket.destroy();
       if (reply.status) {
         return sendJson(res, reply.status, {
@@ -707,8 +719,12 @@ export async function startMockGateway({ port = 0 }: { port?: number } = {}): Pr
     url: `http://127.0.0.1:${actualPort}/v1`,
     requests,
     enqueue: (...replies) => queue.push(...replies),
+    script: (match, ...replies) => {
+      scripts.push({ match, replies });
+    },
     reset: () => {
       queue.length = 0;
+      scripts.length = 0;
       requests.length = 0;
     },
     close: () =>

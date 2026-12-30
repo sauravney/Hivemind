@@ -13,6 +13,7 @@ import { useEffect, useRef } from "react";
 import type { ApiClientError } from "../errors";
 import { queryKeys, useApi } from "./index";
 import { applyWorkEvent } from "./work";
+import { useWorkingStore } from "../../working-store";
 
 export const conversationKeys = {
   list: (workspaceId: string) => ["workspaces", workspaceId, "conversations"] as const,
@@ -226,6 +227,7 @@ function applyEvent(
   }
   if (event.type !== "message") return;
   const { message } = event;
+  useWorkingStore.getState().track(message);
   queryClient.setQueryData<MessagePageResponse>(
     conversationKeys.page(workspaceId, message.conversationId, message.parentId),
     (page) => (page ? upsert(page, message) : page),
@@ -270,8 +272,11 @@ export function useWorkspaceEvents(workspaceId: string | undefined) {
     void api.conversations.listen(workspaceId, {
       signal: controller.signal,
       onEvent: (event) => applyEvent(queryClient, workspaceId, event, later),
-      onReconnect: () =>
-        void queryClient.invalidateQueries({ queryKey: queryKeys.workspace(workspaceId) }),
+      onReconnect: () => {
+        // Replies may have finished while disconnected.
+        useWorkingStore.getState().clear();
+        void queryClient.invalidateQueries({ queryKey: queryKeys.workspace(workspaceId) });
+      },
     });
     return () => {
       controller.abort();

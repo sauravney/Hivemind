@@ -95,6 +95,33 @@ export function workTools({
     return { type: person.type, id: person.id };
   }
 
+  /**
+   * Who an employee may give work to: themselves, their direct reports, or a
+   * person. Anything else goes up the chart (docs/PLAN.md, Phase 5).
+   */
+  async function resolveAssignee(name: string): Promise<PartyRef | null> {
+    const owner = await resolveOwner(name);
+    if (!owner || owner.type === "user" || !actor.employeeId || owner.id === actor.employeeId) {
+      return owner;
+    }
+    const everyone = await loadPeople();
+    if (everyone.employee(owner.id)?.managerId === actor.employeeId) return owner;
+    const me = everyone.employee(actor.employeeId);
+    const reports = everyone.list.filter(
+      (person) =>
+        person.type === "employee" && person.active && person.managerId === actor.employeeId,
+    );
+    const manager = me?.managerId ? everyone.employee(me.managerId) : undefined;
+    throw new ToolError(
+      [
+        `You can only give tickets to yourself${reports.length ? ` or your direct reports (${reports.map((p) => p.name).join(", ")})` : ""}.`,
+        manager
+          ? `For ${everyone.employee(owner.id)?.name ?? "them"}, @mention your manager ${manager.name} or ask them directly in the thread.`
+          : `@mention ${everyone.employee(owner.id)?.name ?? "them"} in the thread to ask instead.`,
+      ].join(" "),
+    );
+  }
+
   async function ticketByNumber(number: number): Promise<Ticket> {
     return tickets.getByNumber(actor, number);
   }
@@ -170,7 +197,9 @@ export function workTools({
         .string()
         .max(80)
         .optional()
-        .describe('Who should do it: a name, or "me". Leave out to leave it unassigned.'),
+        .describe(
+          'Who should do it: "me", one of your direct reports, or a person, by name. Leave out to leave it unassigned.',
+        ),
       parent_number: ticketNumber.optional().describe("Make it a sub-ticket of this ticket"),
       due_date: z.iso.date().optional().describe("YYYY-MM-DD"),
     }),
@@ -181,7 +210,7 @@ export function workTools({
         title,
         description,
         priority,
-        owner: owner ? await resolveOwner(owner) : null,
+        owner: owner ? await resolveAssignee(owner) : null,
         parentId: parent_number ? (await ticketByNumber(parent_number)).id : null,
         dueDate: due_date ?? null,
         conversationId: conversationId ?? null,
@@ -239,7 +268,7 @@ export function workTools({
     name: "assign_ticket",
     title: "Assign a ticket",
     description:
-      'Give a ticket to someone: a colleague or person by name, "me", or "unassigned". Assign work to the person whose job it is.',
+      'Give a ticket to yourself ("me"), one of your direct reports, or a person, by name, or "unassigned". To hand work to anyone else, @mention your manager or that colleague instead.',
     schema: z.object({
       number: ticketNumber,
       owner: z.string().trim().min(1).max(80),
@@ -248,7 +277,7 @@ export function workTools({
     describeCall: ({ number, owner }) => `Assign ticket #${number} to ${owner}`,
     async run({ number, owner }) {
       const ticket = await ticketByNumber(number);
-      const updated = await tickets.update(actor, ticket.id, { owner: await resolveOwner(owner) });
+      const updated = await tickets.update(actor, ticket.id, { owner: await resolveAssignee(owner) });
       const name = updated.owner?.name ?? "nobody";
       return {
         content: `Ticket #${number} is now assigned to ${name}.`,

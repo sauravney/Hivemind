@@ -20,6 +20,8 @@ import { EmployeeAvatar } from "@/components/employees/employee-avatar";
 import { MessageComposer } from "@/components/conversations/message-composer";
 import { MessageItem } from "@/components/conversations/message-item";
 import { useCurrentWorkspace } from "@/hooks/use-current-workspace";
+import { namesList, useWorkingStore } from "@/lib/working-store";
+import { useShallow } from "zustand/react/shallow";
 
 /** Keeps a scroll area pinned to the bottom while new content arrives, unless the reader scrolled up. */
 function useStickToBottom(dependency: unknown) {
@@ -112,6 +114,56 @@ function Timeline({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Who's replying right now. In the main view it also points at threads where
+ * colleagues are discussing, since those replies aren't on screen.
+ */
+function WorkingBar({
+  conversationId,
+  parentId,
+  openThreadId,
+  onOpenThread,
+}: {
+  conversationId: string;
+  parentId: string | null;
+  openThreadId?: string | null;
+  onOpenThread?: (id: string) => void;
+}) {
+  const working = useWorkingStore(
+    useShallow((state) =>
+      Object.values(state.working).filter((reply) => reply.conversationId === conversationId),
+    ),
+  );
+  const here = working.filter((reply) => reply.parentId === parentId);
+  const elsewhere =
+    parentId === null
+      ? working.filter((reply) => reply.parentId !== null && reply.parentId !== openThreadId)
+      : [];
+  if (here.length === 0 && elsewhere.length === 0) return null;
+  const many = (list: typeof working) => new Set(list.map((reply) => reply.name)).size > 1;
+  return (
+    <p role="status" className="text-muted flex min-h-5 items-center gap-2 px-1 pb-1 text-xs">
+      <span className="bg-accent size-1.5 animate-pulse rounded-full" aria-hidden="true" />
+      {here.length > 0 ? (
+        <span>
+          {namesList(here.map((reply) => reply.name))} {many(here) ? "are" : "is"} replying
+        </span>
+      ) : null}
+      {elsewhere.length > 0 ? (
+        <button
+          type="button"
+          className="hover:text-ink underline-offset-2 hover:underline"
+          onClick={() => onOpenThread?.(elsewhere[0]!.parentId!)}
+        >
+          {here.length > 0 ? "· " : ""}
+          {namesList(elsewhere.map((reply) => reply.name))} {many(elsewhere) ? "are" : "is"} working
+          in a thread
+        </button>
+      ) : null}
+    </p>
   );
 }
 
@@ -223,6 +275,12 @@ export default function ConversationPage() {
           onOpenThread={(message) => setThreadId(message.id)}
         />
         <div className="mx-auto w-full max-w-3xl px-3 pb-3 sm:px-4 sm:pb-4">
+          <WorkingBar
+            conversationId={conversation.id}
+            parentId={null}
+            openThreadId={threadId}
+            onOpenThread={setThreadId}
+          />
           <MessageComposer
             key={conversation.id}
             employees={employees}
@@ -250,6 +308,7 @@ export default function ConversationPage() {
           </div>
           <Timeline workspaceId={current.id} conversation={conversation} parentId={threadId} />
           <div className="px-3 pb-3">
+            <WorkingBar conversationId={conversation.id} parentId={threadId} />
             <MessageComposer
               key={threadId}
               employees={employees}

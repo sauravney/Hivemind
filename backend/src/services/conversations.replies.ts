@@ -1,6 +1,7 @@
 import { AIMessage, HumanMessage, SystemMessage, type BaseMessage } from "@langchain/core/messages";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import {
+  conversationMembers,
   conversationMessages,
   employees,
   users,
@@ -27,6 +28,7 @@ import {
 import type { EventBus } from "../lib/events";
 import type { Logger } from "../lib/logger";
 import type { MemoryStore } from "../lib/memory";
+import { MAX_RESPONDERS } from "@hivemind/contracts";
 import { AppError } from "../utils/errors";
 import type {
   Actor,
@@ -41,6 +43,13 @@ import { workspaceTools } from "./chat.tools";
 import type { DocsService } from "./docs.service";
 import type { TicketsService } from "./tickets.service";
 import { workTools } from "./work.tools";
+import { findMentions } from "./conversations.service";
+import {
+  DISCUSSION_LIMITS,
+  createDiscussionGuard,
+  limitMessage,
+  type DiscussionLimits,
+} from "./conversations.discussion";
 
 /** How much of the conversation an employee reads before replying. */
 const CONTEXT_MESSAGES = 30;
@@ -59,6 +68,21 @@ export interface ReplyEngineDependencies {
   logger: Logger;
   /** Set once the service exists (the service and the engine refer to each other). */
   conversations: () => ConversationsService;
+  /** Overrides for tests. */
+  limits?: Partial<DiscussionLimits>;
+}
+
+/** Why an employee is replying, which shapes their prompt. */
+interface Turn {
+  employee: EmployeeRow;
+  /** The thread the reply goes in, or null for the main conversation. */
+  parentId: string | null;
+  /** The colleague whose @mention brought them in. */
+  mentionedBy?: EmployeeRow;
+  /** Set for the closing summary: the thread where colleagues discussed. */
+  summaryOf?: string;
+  /** The message being answered; colleagues it already mentioned are replying anyway. */
+  answering?: string;
 }
 
 function publicError(error: unknown): { code: string; message: string } {
@@ -80,6 +104,7 @@ export function createReplyEngine(deps: ReplyEngineDependencies): ReplyEngine & 
   idle(): Promise<void>;
 } {
   const running = new Set<Promise<void>>();
+  const limits: DiscussionLimits = { ...DISCUSSION_LIMITS, ...deps.limits };
 
   function track(work: Promise<void>) {
     const tracked = work
@@ -151,6 +176,7 @@ export function createReplyEngine(deps: ReplyEngineDependencies): ReplyEngine & 
     actor: Actor,
     conversation: ConversationRow,
     employee: EmployeeRow,
+    turn?: Turn,
   ): Promise<string> {
     const { team, companyName, userName } = await withUserContext(
       deps.db,
@@ -185,6 +211,9 @@ export function createReplyEngine(deps: ReplyEngineDependencies): ReplyEngine & 
         ...(userName ? { userName } : {}),
       }),
       `## This conversation\n${where} Messages from others start with their name. Write only your own reply, without your name in front.`,
+      turn?.mentionedBy
+        ? `## Why you're here\n${turn.mentionedBy.name} (${turn.mentionedBy.title}) mentioned you in this thread. Answer what they asked of you. Only @mention someone else if you truly need them.`
+        : "",
       memories.length
         ? `## What you remember\n${memories
             .slice(0, MEMORY_LIMIT)
@@ -247,6 +276,7 @@ export function createReplyEngine(deps: ReplyEngineDependencies): ReplyEngine & 
     const canUseTools = model.capabilities.includes("tools");
     const options: AgentOptions = {
       model: deps.ai.chatModel(context, model.id, { sessionId: conversationId }),
+      maxSteps: limits.agentSteps,
       tools: canUseTools ? await toolsFor(actor, employee, conversationId) : createToolRegistry([]),
       context,
       signal: controller.signal,
@@ -321,22 +351,66 @@ export function createReplyEngine(deps: ReplyEngineDependencies): ReplyEngine & 
     }
   }
 
-  async function reply(request: ReplyRequest, employee: EmployeeRow): Promise<void> {
-    const { actor, conversation, trigger } = request;
-    const [placeholder] = await withUserContext(deps.db, actor.userId, (tx) =>
+  /** The thread's messages as a plain transcript, for the closing summary. */
+  async function transcript(actor: Actor, threadId: string): Promise<string> {
+    const rows = await withUserContext(deps.db, actor.userId, (tx) =>
       tx
+        .select({
+          content: conversationMessages.content,
+          userName: users.name,
+          employeeName: employees.name,
+        })
+        .from(conversationMessages)
+        .leftJoin(users, eq(users.id, conversationMessages.authorUserId))
+        .leftJoin(employees, eq(employees.id, conversationMessages.authorEmployeeId))
+        .where(
+          and(
+            sql`(${conversationMessages.id} = ${threadId} OR ${conversationMessages.parentId} = ${threadId})`,
+            eq(conversationMessages.status, "complete"),
+          ),
+        )
+        .orderBy(asc(conversationMessages.createdAt))
+        .limit(CONTEXT_MESSAGES),
+    );
+    return rows
+      .filter((row) => row.content.trim())
+      .map((row) => `${row.employeeName ?? row.userName ?? "Someone"}: ${row.content}`)
+      .join("\n\n");
+  }
+
+  /** Runs one employee's reply; returns the message ID, or null if it couldn't start. */
+  async function reply(
+    actor: Actor,
+    conversation: ConversationRow,
+    turn: Turn,
+    triggerContent: string,
+  ): Promise<string> {
+    const { employee } = turn;
+    const [placeholder] = await withUserContext(deps.db, actor.userId, async (tx) => {
+      // Someone mentioned into a channel joins it, as when a person mentions them.
+      if (conversation.kind === "channel") {
+        await tx
+          .insert(conversationMembers)
+          .values({ conversationId: conversation.id, employeeId: employee.id })
+          .onConflictDoNothing();
+      }
+      return tx
         .insert(conversationMessages)
         .values({
           conversationId: conversation.id,
           workspaceId: actor.workspaceId,
-          parentId: trigger.parentId,
+          parentId: turn.parentId,
           authorEmployeeId: employee.id,
           status: "streaming",
         })
-        .returning(),
-    );
+        .returning();
+    });
     const messageId = placeholder!.id;
     await publish(actor, messageId);
+    if (turn.parentId) {
+      // The thread's parent shows a new reply.
+      await publish(actor, turn.parentId).catch(() => undefined);
+    }
 
     if (!deps.ai.isConfigured) {
       await save(actor, messageId, {
@@ -345,7 +419,7 @@ export function createReplyEngine(deps: ReplyEngineDependencies): ReplyEngine & 
         errorMessage:
           "AI isn't set up on this server yet. Add an AI Gateway key (AI_GATEWAY_API_KEY) and restart.",
       });
-      return;
+      return messageId;
     }
     try {
       const context: AiCallContext = {
@@ -355,7 +429,7 @@ export function createReplyEngine(deps: ReplyEngineDependencies): ReplyEngine & 
       };
       const preflight = await deps.ai.preflight(context, {
         ...(employee.modelId ? { model: employee.modelId } : {}),
-        text: trigger.content,
+        text: triggerContent,
       });
       if (!preflight.moderation.allowed) {
         await save(actor, messageId, {
@@ -363,18 +437,26 @@ export function createReplyEngine(deps: ReplyEngineDependencies): ReplyEngine & 
           errorCode: "message_blocked",
           errorMessage: "This message can't be answered because it breaks the usage policy",
         });
-        return;
+        return messageId;
       }
     } catch (error) {
       const { code, message } = publicError(error);
       await save(actor, messageId, { status: "error", errorCode: code, errorMessage: message });
-      return;
+      return messageId;
     }
 
-    const [prompt, past] = await Promise.all([
-      systemPrompt(actor, conversation, employee),
-      history(actor, conversation, trigger.parentId, employee, messageId),
-    ]);
+    const prompt = await systemPrompt(actor, conversation, employee, turn);
+    const past = await history(actor, conversation, turn.parentId, employee, messageId);
+    if (turn.summaryOf) {
+      const [user] = await withUserContext(deps.db, actor.userId, (tx) =>
+        tx.select({ name: users.name }).from(users).where(eq(users.id, actor.userId)),
+      );
+      past.push(
+        new HumanMessage(
+          `(A note from Hivemind, not a person.) Your colleagues have finished discussing in the thread under your reply:\n\n<thread>\n${await transcript(actor, turn.summaryOf)}\n</thread>\n\nWrite ${user?.name ?? "the person"} a short summary: what was decided, the tickets and who owns each, and what happens next. Don't @mention anyone.`,
+        ),
+      );
+    }
     await drive(
       actor,
       employee,
@@ -383,14 +465,145 @@ export function createReplyEngine(deps: ReplyEngineDependencies): ReplyEngine & 
       (options) => runAgent(options, [new SystemMessage(prompt), ...past]),
       { text: "", toolCalls: [] },
     );
+    return messageId;
+  }
+
+  async function readRow(actor: Actor, messageId: string) {
+    const [row] = await withUserContext(deps.db, actor.userId, (tx) =>
+      tx.select().from(conversationMessages).where(eq(conversationMessages.id, messageId)),
+    );
+    return row;
+  }
+
+  async function threadReplyCount(actor: Actor, threadId: string): Promise<number> {
+    const [row] = await withUserContext(deps.db, actor.userId, (tx) =>
+      tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(conversationMessages)
+        .where(
+          and(
+            sql`(${conversationMessages.id} = ${threadId} OR ${conversationMessages.parentId} = ${threadId})`,
+            sql`${conversationMessages.authorEmployeeId} IS NOT NULL`,
+          ),
+        ),
+    );
+    return Number(row?.count ?? 0);
+  }
+
+  /** The employee stops and asks the person, without running the model. */
+  async function postLimit(
+    actor: Actor,
+    conversation: ConversationRow,
+    from: EmployeeRow,
+    colleague: EmployeeRow,
+    threadId: string,
+    verdict: "handoffs" | "thread" | "loop",
+  ) {
+    const [user] = await withUserContext(deps.db, actor.userId, (tx) =>
+      tx.select({ name: users.name }).from(users).where(eq(users.id, actor.userId)),
+    );
+    const [row] = await withUserContext(deps.db, actor.userId, (tx) =>
+      tx
+        .insert(conversationMessages)
+        .values({
+          conversationId: conversation.id,
+          workspaceId: actor.workspaceId,
+          parentId: threadId,
+          authorEmployeeId: from.id,
+          content: limitMessage(verdict, colleague.name, user?.name ?? "Could you"),
+        })
+        .returning({ id: conversationMessages.id }),
+    );
+    await publish(actor, row!.id);
+    await publish(actor, threadId).catch(() => undefined);
+  }
+
+  /**
+   * Runs replies one at a time. When a finished reply @mentions colleagues,
+   * each gets one reply in that message's thread, within the discussion
+   * limits. When colleagues were brought in, `summarizer` closes with a
+   * summary for the person, where they asked.
+   */
+  async function discuss(
+    actor: Actor,
+    conversation: ConversationRow,
+    queue: Turn[],
+    triggerContent: string,
+    summarizer?: { employee: EmployeeRow; parentId: string | null },
+  ): Promise<void> {
+    const guard = createDiscussionGuard(limits);
+    const team = await withUserContext(deps.db, actor.userId, (tx) =>
+      tx
+        .select()
+        .from(employees)
+        .where(and(eq(employees.workspaceId, actor.workspaceId), eq(employees.active, true))),
+    );
+    let stopped = false;
+    let discussedIn: string | undefined;
+
+    for (let turn = queue.shift(); turn; turn = queue.shift()) {
+      const messageId = await reply(actor, conversation, turn, triggerContent);
+      if (stopped) continue;
+      const message = await readRow(actor, messageId);
+      // A reply waiting for approval carries on after the decision.
+      if (message?.status !== "complete") continue;
+      const speaker = turn.employee;
+      const alreadyAsked = new Set(
+        findMentions(turn.answering ?? triggerContent, team).map((employee) => employee.id),
+      );
+      const mentioned = findMentions(message.content, team)
+        .filter(
+          (employee) =>
+            employee.id !== speaker.id &&
+            !alreadyAsked.has(employee.id) &&
+            !queue.some((pending) => pending.employee.id === employee.id),
+        )
+        .slice(0, MAX_RESPONDERS);
+      if (!mentioned.length) continue;
+      const threadId = message.parentId ?? message.id;
+      for (const colleague of mentioned) {
+        const verdict = guard.check(
+          speaker.id,
+          colleague.id,
+          await threadReplyCount(actor, threadId),
+        );
+        if (verdict !== "ok") {
+          await postLimit(actor, conversation, speaker, colleague, threadId, verdict);
+          stopped = true;
+          break;
+        }
+        guard.record(speaker.id, colleague.id);
+        discussedIn ??= threadId;
+        queue.push({
+          employee: colleague,
+          parentId: threadId,
+          mentionedBy: speaker,
+          answering: message.content,
+        });
+      }
+    }
+
+    if (summarizer && discussedIn && !stopped && guard.handoffs > 0) {
+      await reply(
+        actor,
+        conversation,
+        { ...summarizer, summaryOf: discussedIn },
+        triggerContent,
+      );
+    }
   }
 
   return {
     start(request) {
+      const { actor, conversation, trigger, responders } = request;
       track(
-        (async () => {
-          for (const employee of request.responders) await reply(request, employee);
-        })(),
+        discuss(
+          actor,
+          conversation,
+          responders.map((employee) => ({ employee, parentId: trigger.parentId })),
+          trigger.content,
+          responders[0] ? { employee: responders[0], parentId: trigger.parentId } : undefined,
+        ),
       );
     },
 
@@ -422,6 +635,33 @@ export function createReplyEngine(deps: ReplyEngineDependencies): ReplyEngine & 
             conversation.id,
             (options) => resumeAgent(options, checkpoint, decision),
             { text: checkpoint.text, toolCalls: checkpoint.toolCalls },
+          );
+          // Colleagues the finished reply mentions join in, as for any reply.
+          const finished = await readRow(actor, message.id);
+          if (finished?.status !== "complete") return;
+          const team = await withUserContext(deps.db, actor.userId, (tx) =>
+            tx
+              .select()
+              .from(employees)
+              .where(
+                and(eq(employees.workspaceId, actor.workspaceId), eq(employees.active, true)),
+              ),
+          );
+          const mentioned = findMentions(finished.content, team)
+            .filter((person) => person.id !== employee.id)
+            .slice(0, MAX_RESPONDERS);
+          if (!mentioned.length) return;
+          const threadId = finished.parentId ?? finished.id;
+          await discuss(
+            actor,
+            conversation,
+            mentioned.map((colleague) => ({
+              employee: colleague,
+              parentId: threadId,
+              mentionedBy: employee,
+              answering: finished.content,
+            })),
+            finished.content,
           );
         })(),
       );

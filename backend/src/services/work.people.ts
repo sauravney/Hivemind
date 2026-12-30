@@ -32,6 +32,8 @@ export interface Person {
   title: string;
   avatarColor: AvatarColor;
   active: boolean;
+  /** For employees: who they report to. */
+  managerId: string | null;
 }
 
 /** Everyone in a company who can own or touch work: its people and its employees. */
@@ -67,6 +69,7 @@ export async function loadPeople(tx: Transaction, workspaceId: string): Promise<
           title: employees.title,
           avatarColor: employees.avatarColor,
           active: employees.active,
+          managerId: employees.managerId,
         })
         .from(employees)
         .where(eq(employees.workspaceId, workspaceId))
@@ -86,6 +89,7 @@ export async function loadPeople(tx: Transaction, workspaceId: string): Promise<
       title: employee.title,
       avatarColor: employee.avatarColor as AvatarColor,
       active: employee.active,
+      managerId: employee.managerId,
     })),
     ...members.map((member) => ({
       type: "user" as const,
@@ -94,6 +98,7 @@ export async function loadPeople(tx: Transaction, workspaceId: string): Promise<
       title: "",
       avatarColor: "slate" as const,
       active: true,
+      managerId: null,
     })),
   ];
   const employeesById = new Map(list.filter((p) => p.type === "employee").map((p) => [p.id, p]));
